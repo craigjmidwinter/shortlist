@@ -1,0 +1,467 @@
+{
+  "_about": "What the invented demo KB holds, written by hand, for the import retention test. Notes are text that must never reach a profile, a draft or a page.",
+  "bullets": [
+    "Cut paging volume by 40% by rebuilding alert rules around user-facing symptoms.",
+    "Led the move of 30 services to Kubernetes with no customer-visible downtime.",
+    "Wrote the incident review guide used by four teams.",
+    "Built the billing export pipeline that processes 2 million rows a night.",
+    "Reduced API p95 latency from 800 ms to 200 ms with pgbouncer and query plans.",
+    "Automated monthly circulation reports with Python and SQL.",
+    "Ran quarterly game days that found 12 failure modes before customers did.",
+    "Moved nightly batch jobs to an event queue, cutting end-to-end delay from hours to minutes.",
+    "Reviewed 150 pull requests from outside contributors.",
+    "Open-source CSV reconciliation tool with 300 stars on a public forge.",
+    "Added a streaming mode for files over 1 GB.",
+    "Command-line client for a public tide-data API.",
+    "Introduced error budgets for six customer-facing services.",
+    "Added retries and idempotency keys to the billing export, ending duplicate invoices.",
+    "Mentored three junior engineers through their first on-call rotations.",
+    "Ran the weekly design review for the payments team.",
+    "Built a self-serve metrics catalogue used by 60 analysts.",
+    "Rebuilt the delivery-route spreadsheet as a small database used by 12 dispatchers.",
+    "Cut weekly fuel-report preparation from two days to two hours.",
+    "Trained the night shift on the new route lookup.",
+    "Cleaned five years of shipment records ahead of a warehouse move.",
+    "Wrote the first data dictionary for the freight team.",
+    "Imaged and shipped 400 branch laptops during a hardware refresh.",
+    "Wrote a self-help page that cut password-reset tickets by a third.",
+    "Kept the branch printer inventory current across 18 sites.",
+    "Set up point-of-sale terminals for two new stores.",
+    "Kept the stock-count scanners charged, paired and labelled.",
+    "Published 300 archive articles to the new site template.",
+    "Fixed broken image links across the photo archive.",
+    "Wrote alt text for the photo galleries.",
+    "Built the on-call handbook that new engineers read in their first week.",
+    "Split the reporting database from the main one, ending month-end slowdowns.",
+    "Mapped branch visits by hour to set staffing for weekends.",
+    "Built a late-delivery report that the depot managers read each morning.",
+    "Moved the volunteer rota from paper to a shared calendar for 80 volunteers.",
+    "Counted clinic visits each quarter for the annual report.",
+    "Logged and routed 60 service calls a shift.",
+    "Kept the weekend bus-swap sheet up to date."
+  ],
+  "skills": [
+    "Python",
+    "Go",
+    "SQL",
+    "Kubernetes",
+    "Terraform",
+    "PostgreSQL",
+    "Observability",
+    "Rust",
+    "gRPC"
+  ],
+  "summary": [
+    "Platform engineer with nine years of building reliable services.",
+    "I turn noisy on-call rotations into calm ones.",
+    "Engineer who ships dependable backend systems and keeps them running.",
+    "I build calm, observable platforms that teams trust at 3 a.m."
+  ],
+  "education": [
+    [
+      "BSc Computer Science",
+      "Springfield State University"
+    ],
+    [
+      "Certificate in Data Engineering",
+      "Example Online Academy"
+    ]
+  ],
+  "roles": [
+    [
+      "Example Corp",
+      "Senior Platform Engineer",
+      "2021-03",
+      ""
+    ],
+    [
+      "Sample Labs",
+      "Backend Developer",
+      "2017-06",
+      "2021-02"
+    ],
+    [
+      "Springfield Library Co",
+      "Data Analyst",
+      "2015",
+      "2017"
+    ],
+    [
+      "Sample Health Group",
+      "Volunteer Data Coordinator",
+      "2014",
+      "2016"
+    ],
+    [
+      "Example Freight Co",
+      "Operations Analyst",
+      "2013-01",
+      "2015-03"
+    ],
+    [
+      "Example Freight Co",
+      "Junior Analyst",
+      "2012",
+      "2013"
+    ],
+    [
+      "Example Bank",
+      "IT Support Technician",
+      "2011-06",
+      "2012-08"
+    ],
+    [
+      "Demo Retail Inc",
+      "Store Systems Assistant",
+      "2010",
+      "2011"
+    ],
+    [
+      "Placeholder Media",
+      "Web Production Intern",
+      "2009-09",
+      "2010-06"
+    ],
+    [
+      "Springfield Transit Authority",
+      "Part-time Dispatcher",
+      "2008",
+      "2009"
+    ],
+    [
+      "ledgerkit",
+      "Open source maintainer",
+      "",
+      ""
+    ]
+  ],
+  "claims": 3,
+  "deny_patterns": 4,
+  "denied": [
+    "Owned a $2M cloud budget for the platform group.",
+    "Led an organisation of 50 engineers."
+  ],
+  "notes": [
+    "No people-management title yet",
+    "Kubernetes certification lapsed",
+    "band tops out low",
+    "Do not mention the reorg",
+    "dashboard export saved",
+    "ask the on-call lead",
+    "conference talk was declined",
+    "Managed a $10M budget",
+    "national platform engineering conference",
+    "Framing",
+    "lead with numbers",
+    "soften for individual-contributor",
+    "Theme",
+    "never-claim",
+    "**",
+    "](",
+    "`"
+  ],
+  "role_files": {
+    "_about": "Each resume file read alone: its roles as [company, title, start, end, bullets], every bullet under its role.",
+    "master-resume.md": [
+      [
+        "Example Corp",
+        "Senior Platform Engineer",
+        "2021-03",
+        "",
+        [
+          "Cut paging volume by 40% by rebuilding alert rules around user-facing symptoms.",
+          "Led the move of 30 services to Kubernetes with no customer-visible downtime.",
+          "Wrote the incident review guide used by four teams."
+        ]
+      ],
+      [
+        "Sample Labs",
+        "Backend Developer",
+        "2017-06",
+        "2021-02",
+        [
+          "Built the billing export pipeline that processes 2 million rows a night.",
+          "Reduced API p95 latency from 800 ms to 200 ms with pgbouncer and query plans."
+        ]
+      ],
+      [
+        "Springfield Library Co",
+        "Data Analyst",
+        "2015",
+        "2017",
+        [
+          "Automated monthly circulation reports with Python and SQL."
+        ]
+      ],
+      [
+        "Example Freight Co",
+        "Operations Analyst",
+        "2013-01",
+        "2015-03",
+        [
+          "Rebuilt the delivery-route spreadsheet as a small database used by 12 dispatchers.",
+          "Cut weekly fuel-report preparation from two days to two hours.",
+          "Trained the night shift on the new route lookup."
+        ]
+      ],
+      [
+        "Example Freight Co",
+        "Junior Analyst",
+        "2012",
+        "2013",
+        [
+          "Cleaned five years of shipment records ahead of a warehouse move.",
+          "Wrote the first data dictionary for the freight team."
+        ]
+      ],
+      [
+        "Example Bank",
+        "IT Support Technician",
+        "2011-06",
+        "2012-08",
+        [
+          "Imaged and shipped 400 branch laptops during a hardware refresh.",
+          "Wrote a self-help page that cut password-reset tickets by a third.",
+          "Kept the branch printer inventory current across 18 sites."
+        ]
+      ],
+      [
+        "Demo Retail Inc",
+        "Store Systems Assistant",
+        "2010",
+        "2011",
+        [
+          "Set up point-of-sale terminals for two new stores.",
+          "Kept the stock-count scanners charged, paired and labelled."
+        ]
+      ],
+      [
+        "Placeholder Media",
+        "Web Production Intern",
+        "2009-09",
+        "2010-06",
+        [
+          "Published 300 archive articles to the new site template.",
+          "Fixed broken image links across the photo archive.",
+          "Wrote alt text for the photo galleries."
+        ]
+      ]
+    ],
+    "site-resume.md": [
+      [
+        "Example Corp",
+        "Senior Platform Engineer",
+        "2021-03",
+        "",
+        [
+          "Cut paging volume by 40% by rebuilding alert rules around user-facing symptoms.",
+          "Built the on-call handbook that new engineers read in their first week."
+        ]
+      ],
+      [
+        "Sample Labs",
+        "Backend Developer",
+        "2017-06",
+        "2021-02",
+        [
+          "Built the billing export pipeline that processes 2 million rows a night.",
+          "Split the reporting database from the main one, ending month-end slowdowns."
+        ]
+      ],
+      [
+        "Springfield Library Co",
+        "Data Analyst",
+        "2015",
+        "2017",
+        [
+          "Automated monthly circulation reports with Python and SQL.",
+          "Mapped branch visits by hour to set staffing for weekends."
+        ]
+      ],
+      [
+        "Sample Health Group",
+        "Volunteer Data Coordinator",
+        "2014",
+        "2016",
+        [
+          "Moved the volunteer rota from paper to a shared calendar for 80 volunteers.",
+          "Counted clinic visits each quarter for the annual report."
+        ]
+      ],
+      [
+        "Example Freight Co",
+        "Operations Analyst",
+        "2013",
+        "2015",
+        [
+          "Rebuilt the delivery-route spreadsheet as a small database used by 12 dispatchers.",
+          "Built a late-delivery report that the depot managers read each morning."
+        ]
+      ],
+      [
+        "Springfield Transit Authority",
+        "Part-time Dispatcher",
+        "2008",
+        "2009",
+        [
+          "Logged and routed 60 service calls a shift.",
+          "Kept the weekend bus-swap sheet up to date."
+        ]
+      ]
+    ]
+  },
+  "bank_untagged": 211,
+  "unplaced_at_least": 201,
+  "shapes": {
+    "_about": "shapes/ mirrors the structure of a real KB (heading levels and order, generic heading words, date shapes, bold run-in lines, list lines under sections that are not named as experience) with invented content. Each file read alone. roles: [company, title, start, end, bullet count]. list_lines: every list line; content_lines: those that are not framing; keep_at_least: the bar for content lines that reach the profile; every other line is listed, none dropped.",
+    "master-resume.md": {
+      "list_lines": 79,
+      "content_lines": 77,
+      "keep_at_least": 68,
+      "framing_lines": 2,
+      "roles": [
+        [
+          "Example Corp",
+          "Staff Platform Engineer",
+          "2019",
+          "",
+          28
+        ],
+        [
+          "Sample Labs",
+          "Backend Developer / Data Engineer / On-call Lead",
+          "2016",
+          "2019",
+          5
+        ],
+        [
+          "Example Freight Co Logistics",
+          "Operations Analyst",
+          "2013",
+          "2016",
+          11
+        ],
+        [
+          "Springfield Food Bank",
+          "Volunteer Coordinator",
+          "2012",
+          "2014",
+          0
+        ]
+      ],
+      "projects": {
+        "Lumen": 2,
+        "Open source": 10,
+        "product": 10,
+        "Cobalt": 2
+      },
+      "skills": [
+        "Python",
+        "Go",
+        "SQL",
+        "Kubernetes",
+        "Terraform",
+        "PostgreSQL",
+        "Observability and alert design",
+        "Incident review",
+        "Event queues",
+        "Capacity planning",
+        "Prometheus",
+        "Grafana",
+        "OpenTelemetry",
+        "Kafka",
+        "RabbitMQ",
+        "Redis",
+        "Docker",
+        "Helm",
+        "Argo CD",
+        "Bash",
+        "Linux",
+        "systemd",
+        "AWS",
+        "GCP",
+        "Cloudflare",
+        "Git",
+        "CI pipelines",
+        "code review"
+      ],
+      "contact": {
+        "email": "robin@example.com",
+        "phone": "+1 555 0100",
+        "location": "Springfield",
+        "links": [
+          "example.com/robin",
+          "example.com/robin/code"
+        ]
+      },
+      "education": [
+        [
+          "BSc / Computer Science",
+          "Springfield State University",
+          "2009",
+          "2013"
+        ]
+      ],
+      "not_roles": [
+        "Atlas",
+        "Lumen",
+        "Operators",
+        "Customers",
+        "Robin",
+        "Promoted to Staff Platform Engineer",
+        "Atlas migration",
+        "Lumen launch",
+        "Cost work",
+        "Hiring",
+        "Reliability reviews",
+        "Tooling",
+        "Billing rebuild",
+        "On-call",
+        "Depot data",
+        "Route planning",
+        "Reporting",
+        "Dispatch"
+      ]
+    },
+    "site-resume/resume.md": {
+      "list_lines": 14,
+      "content_lines": 14,
+      "keep_at_least": 14,
+      "framing_lines": 0,
+      "roles": [
+        [
+          "Example Corp",
+          "Staff Platform Engineer",
+          "2019",
+          "",
+          9
+        ],
+        [
+          "Sample Labs Data",
+          "Backend Developer",
+          "2016",
+          "2019",
+          2
+        ],
+        [
+          "Example Freight Co",
+          "Operations Analyst",
+          "2013",
+          "2016",
+          0
+        ],
+        [
+          "Springfield Library Co Branch",
+          "Data Analyst",
+          "2011",
+          "2013",
+          0
+        ]
+      ],
+      "projects": {
+        "ledgerkit": 0,
+        "Sources": 3
+      }
+    }
+  }
+}

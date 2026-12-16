@@ -1,0 +1,26 @@
+Contact
+robin@example.com
+profile.example.com/in/robin-example (LinkedIn)
+Top Skills
+Python
+SQL
+Mentoring
+Robin Example
+Platform Engineer
+Springfield
+Summary
+Platform engineer who builds reliable internal tools.
+Experience
+Example Corp
+Senior Engineer
+January 2020 - Present (6 years)
+Springfield
+Built the deploy pipeline used by twelve teams.
+Sample Labs
+Engineer
+June 2015 - December 2019 (4 years 7 months)
+Springfield
+Wrote the lab scheduling service.
+Education
+Springfield University
+Bachelor of Science, Computer Science · (2011 - 2015)

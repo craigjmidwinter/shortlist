@@ -1,0 +1,10 @@
+{
+ "id": "example-corp-backend",
+ "source": "fixture",
+ "company": "Example Corp",
+ "title": "Senior Backend Engineer",
+ "url": "",
+ "location": "Springfield",
+ "description": "Example Corp builds small web services for local businesses. You will own backend services and help a team of five stay in code.\n\nRequirements:\n- 5+ years of experience building backend software\n- Strong Python and SQL skills\n- Experience with automated testing and continuous delivery\n- Led a team through a migration from a monolith to services\n- Wrote documentation such as an on-call guide\n\nNice to have:\n- Kubernetes\n- Reduced support load with clear error messages\n\nHybrid in Springfield, three days a week in the office.\n",
+ "posted_at": "2026-12-01"
+}

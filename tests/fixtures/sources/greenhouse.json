@@ -1,0 +1,7 @@
+{"jobs": [
+ {"id": 1001, "title": "Backend Engineer", "absolute_url": "https://boards.example.com/examplecorp/jobs/1001",
+  "location": {"name": "Remote"}, "updated_at": "2026-01-05T10:00:00-05:00",
+  "content": "Build services in Python.", "internal_job_id": 55, "metadata": null},
+ {"id": 1002, "title": "Designer", "absolute_url": "https://boards.example.com/examplecorp/jobs/1002",
+  "location": {"name": "Berlin"}, "updated_at": "2026-01-06T10:00:00-05:00", "content": "Design things."}
+], "meta": {"total": 2}}

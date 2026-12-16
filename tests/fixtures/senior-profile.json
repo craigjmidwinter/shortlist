@@ -1,0 +1,478 @@
+{
+ "schema_version": 1,
+ "contact": {
+  "name": "Robin Example",
+  "email": "robin@example.com",
+  "phone": "+1 555 0100",
+  "location": "Springfield, Canada",
+  "links": [
+   "example.com/in/robin"
+  ]
+ },
+ "summary": "Principal engineer with fifteen years of experience building reliable platforms, data pipelines and the teams that run them.",
+ "roles": [
+  {
+   "id": "role-1",
+   "company": "Example Corp",
+   "title": "Principal Software Engineer",
+   "start": "2021-04",
+   "end": "",
+   "location": "Springfield",
+   "bullets": [
+    {
+     "id": "role-1-b1",
+     "text": "Led the redesign of the payments platform across 6 teams, cutting checkout failures by 38 percent in two quarters.",
+     "flagship": true
+    },
+    {
+     "id": "role-1-b2",
+     "text": "Set the service reliability programme for 40 services, raising monthly availability from 99.5 to 99.95 percent.",
+     "flagship": false
+    },
+    {
+     "id": "role-1-b3",
+     "text": "Cut cloud spend by 1.2 million dollars a year by right-sizing clusters and moving batch work to spot capacity.",
+     "flagship": false
+    },
+    {
+     "id": "role-1-b4",
+     "text": "Built the event streaming backbone on Kafka that now carries 3 billion messages a day with under 200 ms lag.",
+     "flagship": false
+    },
+    {
+     "id": "role-1-b5",
+     "text": "Mentored 9 senior engineers, 4 of whom were promoted to staff level within two review cycles.",
+     "flagship": false
+    },
+    {
+     "id": "role-1-b6",
+     "text": "Wrote the architecture review process adopted by all 14 product teams, halving the time from proposal to decision.",
+     "flagship": false
+    },
+    {
+     "id": "role-1-b7",
+     "text": "Led the incident response rota for the platform group and reduced mean time to recovery from 70 to 22 minutes.",
+     "flagship": false
+    },
+    {
+     "id": "role-1-b8",
+     "text": "Introduced contract testing between services, which removed 60 percent of integration test runtime in CI.",
+     "flagship": false
+    }
+   ],
+   "previous_titles": [
+    "Senior Staff Engineer"
+   ]
+  },
+  {
+   "id": "role-2",
+   "company": "Sample Labs",
+   "title": "Staff Software Engineer",
+   "start": "2017-06",
+   "end": "2021-03",
+   "location": "Springfield",
+   "bullets": [
+    {
+     "id": "role-2-b1",
+     "text": "Designed the multi-tenant data pipeline in Python and Spark that processed 12 TB a day for 300 customers.",
+     "flagship": false
+    },
+    {
+     "id": "role-2-b2",
+     "text": "Moved 85 services from virtual machines to Kubernetes with no customer-facing downtime over 9 months.",
+     "flagship": false
+    },
+    {
+     "id": "role-2-b3",
+     "text": "Built the internal developer platform used by 120 engineers, cutting new service setup from 3 days to 40 minutes.",
+     "flagship": false
+    },
+    {
+     "id": "role-2-b4",
+     "text": "Reduced p99 API latency from 900 ms to 180 ms by redesigning the caching layer with Redis.",
+     "flagship": false
+    },
+    {
+     "id": "role-2-b5",
+     "text": "Led a team of 7 engineers that shipped the usage-based billing system, now 30 percent of company revenue.",
+     "flagship": false
+    },
+    {
+     "id": "role-2-b6",
+     "text": "Ran the hiring loop for the platform group and hired 11 engineers in one year.",
+     "flagship": false
+    },
+    {
+     "id": "role-2-b7",
+     "text": "Wrote the on-call handbook and runbooks for 25 critical services.",
+     "flagship": false
+    }
+   ]
+  },
+  {
+   "id": "role-3",
+   "company": "Initech Example",
+   "title": "Senior Software Engineer",
+   "start": "2014-02",
+   "end": "2017-05",
+   "location": "Springfield",
+   "bullets": [
+    {
+     "id": "role-3-b1",
+     "text": "Rebuilt the search service in Go, serving 5,000 queries a second at a third of the previous hardware cost.",
+     "flagship": false
+    },
+    {
+     "id": "role-3-b2",
+     "text": "Automated database failover for 30 PostgreSQL clusters, removing a weekly manual task of 6 hours.",
+     "flagship": false
+    },
+    {
+     "id": "role-3-b3",
+     "text": "Introduced trunk-based development and feature flags, taking releases from monthly to daily.",
+     "flagship": false
+    },
+    {
+     "id": "role-3-b4",
+     "text": "Built the metrics and alerting stack on Prometheus and Grafana for 200 hosts.",
+     "flagship": false
+    },
+    {
+     "id": "role-3-b5",
+     "text": "Led the migration of 2 million user accounts to a new identity service with zero lost logins.",
+     "flagship": false
+    },
+    {
+     "id": "role-3-b6",
+     "text": "Coached 5 engineers through their first on-call rotations.",
+     "flagship": false
+    }
+   ]
+  },
+  {
+   "id": "role-4",
+   "company": "Globex Example",
+   "title": "Software Engineer",
+   "start": "2011-01",
+   "end": "2014-01",
+   "location": "Springfield",
+   "bullets": [
+    {
+     "id": "role-4-b1",
+     "text": "Built REST APIs in Java for the order system handling 50,000 orders a day.",
+     "flagship": false
+    },
+    {
+     "id": "role-4-b2",
+     "text": "Cut the nightly batch window from 6 hours to 90 minutes by parallelising the import jobs.",
+     "flagship": false
+    },
+    {
+     "id": "role-4-b3",
+     "text": "Wrote the integration test suite that caught 40 regressions before release in its first year.",
+     "flagship": false
+    },
+    {
+     "id": "role-4-b4",
+     "text": "Added structured logging across 12 services, which cut debugging time on incidents by half.",
+     "flagship": false
+    },
+    {
+     "id": "role-4-b5",
+     "text": "Maintained the deployment scripts for 3 data centres.",
+     "flagship": false
+    }
+   ]
+  },
+  {
+   "id": "role-5",
+   "company": "Acme Example",
+   "title": "Junior Developer",
+   "start": "2009-06",
+   "end": "2010-12",
+   "location": "Springfield",
+   "bullets": [
+    {
+     "id": "role-5-b1",
+     "text": "Built internal reporting pages in PHP used by 80 staff each week.",
+     "flagship": false
+    },
+    {
+     "id": "role-5-b2",
+     "text": "Fixed 150 support tickets in the first year, the most on the team.",
+     "flagship": false
+    },
+    {
+     "id": "role-5-b3",
+     "text": "Wrote the first automated backups for the customer database.",
+     "flagship": false
+    }
+   ]
+  }
+ ],
+ "skills": [
+  {
+   "id": "skill-python",
+   "name": "Python",
+   "category": "Languages"
+  },
+  {
+   "id": "skill-go",
+   "name": "Go",
+   "category": "Languages"
+  },
+  {
+   "id": "skill-java",
+   "name": "Java",
+   "category": "Languages"
+  },
+  {
+   "id": "skill-sql",
+   "name": "SQL",
+   "category": "Languages"
+  },
+  {
+   "id": "skill-typescript",
+   "name": "TypeScript",
+   "category": "Languages"
+  },
+  {
+   "id": "skill-bash",
+   "name": "Bash",
+   "category": "Languages"
+  },
+  {
+   "id": "skill-kubernetes",
+   "name": "Kubernetes",
+   "category": "Platforms"
+  },
+  {
+   "id": "skill-terraform",
+   "name": "Terraform",
+   "category": "Platforms"
+  },
+  {
+   "id": "skill-aws",
+   "name": "AWS",
+   "category": "Platforms"
+  },
+  {
+   "id": "skill-docker",
+   "name": "Docker",
+   "category": "Platforms"
+  },
+  {
+   "id": "skill-linux",
+   "name": "Linux",
+   "category": "Platforms"
+  },
+  {
+   "id": "skill-kafka",
+   "name": "Kafka",
+   "category": "Data"
+  },
+  {
+   "id": "skill-spark",
+   "name": "Spark",
+   "category": "Data"
+  },
+  {
+   "id": "skill-postgresql",
+   "name": "PostgreSQL",
+   "category": "Data"
+  },
+  {
+   "id": "skill-redis",
+   "name": "Redis",
+   "category": "Data"
+  },
+  {
+   "id": "skill-distributed-systems",
+   "name": "Distributed systems",
+   "category": "Practices"
+  },
+  {
+   "id": "skill-site-reliability",
+   "name": "Site reliability",
+   "category": "Practices"
+  },
+  {
+   "id": "skill-incident-response",
+   "name": "Incident response",
+   "category": "Practices"
+  },
+  {
+   "id": "skill-ci-cd",
+   "name": "CI/CD",
+   "category": "Practices"
+  },
+  {
+   "id": "skill-observability",
+   "name": "Observability",
+   "category": "Practices"
+  },
+  {
+   "id": "skill-prometheus",
+   "name": "Prometheus",
+   "category": "Practices"
+  },
+  {
+   "id": "skill-grafana",
+   "name": "Grafana",
+   "category": "Practices"
+  },
+  {
+   "id": "skill-mentoring",
+   "name": "Mentoring",
+   "category": "Practices"
+  }
+ ],
+ "education": [
+  {
+   "id": "edu-1",
+   "school": "Springfield University",
+   "degree": "BSc Computer Science",
+   "start": "2005-09",
+   "end": "2009-05"
+  },
+  {
+   "id": "edu-2",
+   "school": "Springfield University",
+   "degree": "Certificate in Data Engineering",
+   "start": "2016-01",
+   "end": "2016-12"
+  }
+ ],
+ "stories": [],
+ "answers": [],
+ "headlines": [
+  {
+   "id": "head-1",
+   "text": "Principal platform engineer"
+  },
+  {
+   "id": "head-2",
+   "text": "Staff data and reliability engineer"
+  }
+ ],
+ "competencies": [
+  {
+   "id": "comp-1",
+   "text": "Platform architecture"
+  },
+  {
+   "id": "comp-2",
+   "text": "Reliability engineering"
+  },
+  {
+   "id": "comp-3",
+   "text": "Cost optimisation"
+  },
+  {
+   "id": "comp-4",
+   "text": "Data pipelines"
+  },
+  {
+   "id": "comp-5",
+   "text": "Technical leadership"
+  },
+  {
+   "id": "comp-6",
+   "text": "Hiring and mentoring"
+  }
+ ],
+ "projects": [
+  {
+   "id": "proj-1",
+   "name": "Queue Lens",
+   "url": "example.com/queue-lens",
+   "bullets": [
+    {
+     "id": "proj-1-b1",
+     "text": "Open source Kafka lag dashboard with 1,400 stars and 30 contributors."
+    },
+    {
+     "id": "proj-1-b2",
+     "text": "Written in Go; used in production by 12 companies that filed public case studies."
+    }
+   ]
+  },
+  {
+   "id": "proj-2",
+   "name": "Terraform Lint Pack",
+   "url": "example.com/tf-lint",
+   "bullets": [
+    {
+     "id": "proj-2-b1",
+     "text": "A set of 45 policy checks for Terraform plans, downloaded 80,000 times."
+    },
+    {
+     "id": "proj-2-b2",
+     "text": "Cut misconfigured cloud resources at Example Corp by 70 percent after adoption."
+    }
+   ]
+  },
+  {
+   "id": "proj-3",
+   "name": "Springfield Code Club",
+   "url": "",
+   "bullets": [
+    {
+     "id": "proj-3-b1",
+     "text": "Run a weekly evening club teaching Python to 25 adult learners since 2016."
+    }
+   ]
+  }
+ ],
+ "preferences": {
+  "home_location": {
+   "city": "Springfield",
+   "region": "",
+   "country": "",
+   "city_pattern": "springfield"
+  },
+  "locations": [
+   "Springfield",
+   "Remote"
+  ],
+  "seniority_floor": "senior",
+  "comp_floor": 100000,
+  "comp_currency": "USD",
+  "role_family": "software engineering",
+  "languages": [
+   "Python",
+   "SQL"
+  ],
+  "branch_ranks": {
+   "backend": 1,
+   "platform": 2
+  },
+  "branch_weights": {
+   "backend": 1.0,
+   "platform": 0.8
+  },
+  "skip_lists": {
+   "companies": [
+    "Sample Skip Co"
+   ],
+   "titles": [
+    "intern"
+   ],
+   "keywords": [
+    "unpaid"
+   ]
+  },
+  "scoring_axes": [
+   {
+    "id": "axis-skills",
+    "label": "Skills match",
+    "weight": 3
+   },
+   {
+    "id": "axis-location",
+    "label": "Location",
+    "weight": 1
+   }
+  ]
+ }
+}

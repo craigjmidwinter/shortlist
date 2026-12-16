@@ -1,0 +1,294 @@
+{
+ "schema_version": 1,
+ "contact": {
+  "name": "Robin Example",
+  "email": "robin@example.com",
+  "phone": "+1 555 0100",
+  "location": "Springfield, Canada",
+  "links": [
+   "example.com/in/robin"
+  ]
+ },
+ "summary": "Software engineer with over a decade of experience building small, reliable web services and the tools around them.",
+ "roles": [
+  {
+   "id": "role-1",
+   "company": "Example Corp",
+   "title": "Staff Software Engineer",
+   "start": "2022-03",
+   "end": "",
+   "location": "Springfield",
+   "bullets": [
+    {
+     "id": "role-1-b1",
+     "text": "Reduced the billing pipeline for the platform team, cutting manual steps by 20 percent and documenting the change so that new staff could take it over without help from the original author.",
+     "flagship": true
+    },
+    {
+     "id": "role-1-b2",
+     "text": "Built the reporting pipeline for the support team, cutting manual steps by 30 percent and documenting the change so that new staff could take it over without help from the original author.",
+     "flagship": false
+    },
+    {
+     "id": "role-1-b3",
+     "text": "Led the intake pipeline for the data team, cutting manual steps by 40 percent and documenting the change so that new staff could take it over without help from the original author.",
+     "flagship": false
+    },
+    {
+     "id": "role-1-b4",
+     "text": "Wrote the release pipeline for the web team, cutting manual steps by 50 percent and documenting the change so that new staff could take it over without help from the original author.",
+     "flagship": false
+    },
+    {
+     "id": "role-1-b5",
+     "text": "Automated the alerting pipeline for the tools team, cutting manual steps by 60 percent and documenting the change so that new staff could take it over without help from the original author.",
+     "flagship": false
+    }
+   ],
+   "previous_titles": [
+    "Senior Software Engineer",
+    "Software Engineer"
+   ]
+  },
+  {
+   "id": "role-2",
+   "company": "Sample Labs",
+   "title": "Senior Software Engineer",
+   "start": "2019-03",
+   "end": "2022-02",
+   "location": "Springfield",
+   "bullets": [
+    {
+     "id": "role-2-b1",
+     "text": "Reduced the billing pipeline for the support team, cutting manual steps by 21 percent and documenting the change so that new staff could take it over without help from the original author.",
+     "flagship": true
+    },
+    {
+     "id": "role-2-b2",
+     "text": "Built the reporting pipeline for the data team, cutting manual steps by 31 percent and documenting the change so that new staff could take it over without help from the original author.",
+     "flagship": false
+    },
+    {
+     "id": "role-2-b3",
+     "text": "Led the intake pipeline for the web team, cutting manual steps by 41 percent and documenting the change so that new staff could take it over without help from the original author.",
+     "flagship": true
+    },
+    {
+     "id": "role-2-b4",
+     "text": "Wrote the release pipeline for the tools team, cutting manual steps by 51 percent and documenting the change so that new staff could take it over without help from the original author.",
+     "flagship": false
+    },
+    {
+     "id": "role-2-b5",
+     "text": "Automated the alerting pipeline for the platform team, cutting manual steps by 61 percent and documenting the change so that new staff could take it over without help from the original author.",
+     "flagship": false
+    }
+   ]
+  },
+  {
+   "id": "role-3",
+   "company": "Acme Co",
+   "title": "Software Engineer",
+   "start": "2016-03",
+   "end": "2019-02",
+   "location": "Springfield",
+   "bullets": [
+    {
+     "id": "role-3-b1",
+     "text": "Reduced the billing pipeline for the data team, cutting manual steps by 22 percent and documenting the change so that new staff could take it over without help from the original author.",
+     "flagship": true
+    },
+    {
+     "id": "role-3-b2",
+     "text": "Built the reporting pipeline for the web team, cutting manual steps by 32 percent and documenting the change so that new staff could take it over without help from the original author.",
+     "flagship": false
+    },
+    {
+     "id": "role-3-b3",
+     "text": "Led the intake pipeline for the tools team, cutting manual steps by 42 percent and documenting the change so that new staff could take it over without help from the original author.",
+     "flagship": false
+    },
+    {
+     "id": "role-3-b4",
+     "text": "Wrote the release pipeline for the platform team, cutting manual steps by 52 percent and documenting the change so that new staff could take it over without help from the original author.",
+     "flagship": false
+    },
+    {
+     "id": "role-3-b5",
+     "text": "Automated the alerting pipeline for the support team, cutting manual steps by 62 percent and documenting the change so that new staff could take it over without help from the original author.",
+     "flagship": false
+    }
+   ]
+  },
+  {
+   "id": "role-7",
+   "company": "Buildcache",
+   "title": "Founder",
+   "start": "",
+   "end": "",
+   "location": "",
+   "url": "buildcache.example.com",
+   "bullets": [
+    {
+     "id": "role-7-b1",
+     "text": "Wrote a cache server for build artefacts that two teams ran for a year.",
+     "flagship": false
+    }
+   ]
+  },
+  {
+   "id": "role-8",
+   "company": "Placeholder Inc",
+   "title": "Support Technician",
+   "start": "2005-01",
+   "end": "2007-02",
+   "location": "",
+   "bullets": []
+  }
+ ],
+ "skills": [
+  {
+   "id": "skill-python",
+   "name": "Python",
+   "category": "Languages"
+  },
+  {
+   "id": "skill-sql",
+   "name": "SQL",
+   "category": "Languages"
+  },
+  {
+   "id": "skill-testing",
+   "name": "Automated testing",
+   "category": "Practice"
+  },
+  {
+   "id": "skill-misc",
+   "name": "Public speaking",
+   "category": ""
+  }
+ ],
+ "education": [
+  {
+   "id": "edu-1",
+   "school": "Springfield Technical College",
+   "degree": "Diploma in Network Engineering",
+   "start": "2010",
+   "end": "2012",
+   "location": "Springfield",
+   "status": "incomplete"
+  }
+ ],
+ "stories": [
+  {
+   "id": "story-1",
+   "title": "The migration that did not page anyone",
+   "text": "We moved a monolith to three services over a quarter. I wrote the cut-over plan, rehearsed it twice in staging, and we shipped with no downtime.",
+   "tags": [
+    "leadership",
+    "migration"
+   ]
+  }
+ ],
+ "answers": [
+  {
+   "id": "answer-1",
+   "question": "Why are you interested in this role?",
+   "text": "I enjoy turning slow, fragile processes into dependable ones, and this role is mostly that."
+  }
+ ],
+ "preferences": {
+  "home_location": {
+   "city": "Springfield",
+   "region": "",
+   "country": "",
+   "city_pattern": "springfield"
+  },
+  "locations": [
+   "Springfield",
+   "Remote"
+  ],
+  "seniority_floor": "senior",
+  "comp_floor": 100000,
+  "comp_currency": "USD",
+  "role_family": "software engineering",
+  "languages": [
+   "Python",
+   "SQL"
+  ],
+  "branch_ranks": {
+   "backend": 1,
+   "platform": 2
+  },
+  "branch_weights": {
+   "backend": 1.0,
+   "platform": 0.8
+  },
+  "skip_lists": {
+   "companies": [
+    "Sample Skip Co"
+   ],
+   "titles": [
+    "intern"
+   ],
+   "keywords": [
+    "unpaid"
+   ]
+  },
+  "scoring_axes": [
+   {
+    "id": "axis-skills",
+    "label": "Skills match",
+    "weight": 3
+   },
+   {
+    "id": "axis-location",
+    "label": "Location",
+    "weight": 1
+   }
+  ]
+ },
+ "headlines": [
+  {
+   "id": "headline-1",
+   "text": "Engineering leader for platform and reliability teams"
+  },
+  {
+   "id": "headline-2",
+   "text": "Staff engineer for developer tools"
+  }
+ ],
+ "competencies": [
+  {
+   "id": "competency-1",
+   "text": "Platform engineering"
+  },
+  {
+   "id": "competency-2",
+   "text": "Incident response"
+  },
+  {
+   "id": "competency-3",
+   "text": "Team leadership"
+  }
+ ],
+ "projects": [
+  {
+   "id": "project-1",
+   "name": "Paperweight",
+   "url": "paperweight.example.com",
+   "bullets": [
+    {
+     "id": "project-1-b1",
+     "text": "A small tool that files scanned letters by date and sender."
+    }
+   ]
+  },
+  {
+   "id": "project-2",
+   "name": "Empty idea",
+   "url": "",
+   "bullets": []
+  }
+ ]
+}

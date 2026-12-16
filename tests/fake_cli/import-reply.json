@@ -1,0 +1,199 @@
+{
+ "contact": {
+  "name": {
+   "value": "Robin Example",
+   "span": "Robin Example",
+   "offset": 15
+  },
+  "email": {
+   "value": "robin@example.com",
+   "span": "robin@example.com",
+   "offset": 83
+  },
+  "phone": {
+   "value": "+1 555 0100",
+   "span": "+1 555 0100",
+   "offset": 103
+  },
+  "location": {
+   "value": "Springfield, Canada",
+   "span": "Springfield, Canada",
+   "offset": 117
+  },
+  "links": [
+   {
+    "value": "example.com/in/robin",
+    "span": "example.com/in/robin",
+    "offset": 139
+   }
+  ]
+ },
+ "headlines": [
+  {
+   "value": "Engineering leader for platform and reliability teams",
+   "span": "Engineering leader for platform and reliability teams",
+   "offset": 29
+  }
+ ],
+ "summary": {
+  "value": "Engineer with eight years of experience building small, reliable web services.",
+  "span": "Engineer with eight years of experience building small, reliable web services.",
+  "offset": 168
+ },
+ "roles": [
+  {
+   "company": {
+    "value": "Example Corp",
+    "span": "Example Corp",
+    "offset": 258
+   },
+   "title": {
+    "value": "Senior Software Engineer",
+    "span": "Senior Software Engineer",
+    "offset": 292
+   },
+   "start": {
+    "value": "2021-03",
+    "span": "Mar 2021",
+    "offset": 273
+   },
+   "end": {
+    "value": "",
+    "span": "Present",
+    "offset": 284
+   },
+   "bullets": [
+    {
+     "value": "Cut nightly build time from 40 minutes to 12 by caching dependencies.",
+     "span": "Cut nightly build time from 40 minutes to 12 by caching dependencies.",
+     "offset": 319
+    },
+    {
+     "value": "Led a team of four through a migration with no downtime.",
+     "span": "Led a team of four through a migration with no downtime.",
+     "offset": 391
+    }
+   ]
+  },
+  {
+   "company": {
+    "value": "Sample Labs",
+    "span": "Sample Labs",
+    "offset": 448
+   },
+   "title": {
+    "value": "Software Engineer",
+    "span": "Software Engineer",
+    "offset": 482
+   },
+   "start": {
+    "value": "2017-06",
+    "span": "Jun 2017",
+    "offset": 462
+   },
+   "end": {
+    "value": "2021-02",
+    "span": "Feb 2021",
+    "offset": 473
+   },
+   "bullets": [
+    {
+     "value": "Built an internal reporting tool used by 60 staff each week.",
+     "span": "Built an internal reporting tool used by 60 staff each week.",
+     "offset": 502
+    }
+   ]
+  }
+ ],
+ "projects": [
+  {
+   "name": {
+    "value": "Buildcache",
+    "span": "Buildcache",
+    "offset": 572
+   },
+   "url": {
+    "value": "buildcache.example.com",
+    "span": "buildcache.example.com",
+    "offset": 585
+   },
+   "bullets": [
+    {
+     "value": "Wrote a cache server for build artefacts.",
+     "span": "Wrote a cache server for build artefacts.",
+     "offset": 610
+    }
+   ]
+  }
+ ],
+ "education": [
+  {
+   "school": {
+    "value": "Springfield Technical College",
+    "span": "Springfield Technical College",
+    "offset": 706
+   },
+   "degree": {
+    "value": "Diploma in Network Engineering",
+    "span": "Diploma in Network Engineering",
+    "offset": 662
+   },
+   "start": {
+    "value": "2010",
+    "span": "2010",
+    "offset": 738
+   },
+   "end": {
+    "value": "2012",
+    "span": "2012",
+    "offset": 745
+   },
+   "location": {
+    "value": "Springfield",
+    "span": "Springfield",
+    "offset": 694
+   },
+   "status": {
+    "value": "incomplete",
+    "span": "incomplete",
+    "offset": 751
+   }
+  }
+ ],
+ "skills": [
+  {
+   "name": {
+    "value": "Python",
+    "span": "Python",
+    "offset": 781
+   },
+   "category": {
+    "value": "Languages",
+    "span": "Languages",
+    "offset": 770
+   }
+  },
+  {
+   "name": {
+    "value": "SQL",
+    "span": "SQL",
+    "offset": 789
+   },
+   "category": {
+    "value": "Languages",
+    "span": "Languages",
+    "offset": 770
+   }
+  }
+ ],
+ "ignored": [
+  {
+   "section": "Targeting notes",
+   "text": {
+    "value": "Prefers platform teams of five to ten.",
+    "span": "Prefers platform teams of five to ten.",
+    "offset": 809
+   }
+  }
+ ]
+}

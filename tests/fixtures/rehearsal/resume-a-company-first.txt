@@ -1,0 +1,15 @@
+Robin Example
+Springfield | robin@example.com | +1 555 0100 | profile.example.com/in/robin-example
+
+EXPERIENCE
+Example Corp — Senior Engineer (2019–Present)
+• Built the deploy pipeline used by twelve teams.
+• Cut build times by forty percent.
+Sample Labs — Engineer (2014–2019)
+• Wrote the lab scheduling service.
+• Moved nightly jobs to a queue.
+
+EDUCATION
+BSc Computer Science — Springfield University (2010–2014)
+
+Skills: Python, Go, PostgreSQL, Docker

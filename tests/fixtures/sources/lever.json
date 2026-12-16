@@ -1,0 +1,7 @@
+[
+ {"id": "aaaa-1111", "text": "Data Engineer", "hostedUrl": "https://jobs.example.com/examplecorp/aaaa-1111",
+  "categories": {"location": "Remote", "team": "Data", "commitment": "Full-time"},
+  "descriptionPlain": "Pipelines in Python.", "createdAt": 1767600000000, "applyUrl": "https://jobs.example.com/x/apply"},
+ {"id": "bbbb-2222", "text": "Recruiter", "hostedUrl": "https://jobs.example.com/examplecorp/bbbb-2222",
+  "categories": {"location": "Paris"}, "descriptionPlain": "Find people.", "createdAt": 1767700000000}
+]

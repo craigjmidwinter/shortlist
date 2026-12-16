@@ -1,0 +1,24 @@
+CONTACT
+EXPERIENCE
+sam@example.com
+Data Analyst
++1 555 0100
+Globex Example
+Springfield
+2020 – Present
+SKILLS
+- Built churn reports for the sales team.
+SQL
+- Automated the monthly close checks.
+Excel
+Junior Analyst
+Tableau
+Acme Co
+LANGUAGES
+2017 – 2020
+English
+- Maintained the product price list.
+Spanish
+EDUCATION
+Springfield University
+BA Economics, 2017

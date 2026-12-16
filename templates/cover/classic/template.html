@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>$title</title>
+<style>
+:root{$css_vars}
+@page{size:$page_size;margin:0.75in 0.9in}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#fff}
+body{color:#000;font:var(--size)/1.5 var(--font-body);font-variant-ligatures:none;font-feature-settings:"liga" 0,"clig" 0,"dlig" 0;text-rendering:geometricPrecision}
+h1,p{color:#000}
+h1{font:700 1.9em/1.15 var(--font-display);margin:0}
+p{margin:0}
+.headline{margin:.15em 0 0;font-size:1.08em}
+.contact{margin:.3em 0 0;overflow-wrap:anywhere}
+header{padding:0 0 .7em;border-bottom:.6pt solid #000;margin:0 0 calc(1.6em * var(--k))}
+.when{margin:0 0 calc(1.2em * var(--k))}
+.to{margin:0 0 calc(1.2em * var(--k))}
+.salute{margin:0 0 calc(.9em * var(--k))}
+.body p{margin:0 0 calc(.9em * var(--k))}
+.sign{margin:calc(1.2em * var(--k)) 0 0;break-inside:avoid}
+.sign .sig{font-weight:700;margin-top:calc(1.4em * var(--k))}
+/* the font shorthand above resets ligatures, so they are switched off again on every text element */
+h1,h2,h3,p,li,span,b,div{font-variant-ligatures:none;font-feature-settings:"liga" 0,"clig" 0,"dlig" 0}
+</style></head>
+<body>
+<header><h1 data-source="contact.name">$name</h1>$headline</header>
+<p class="when" data-source="date">$date</p>
+$recipient
+<p class="salute" data-source="salutation">$salutation</p>
+<div class="body">
+$paragraphs
+</div>
+<div class="sign"><p data-source="signoff">$signoff</p><p class="sig" data-source="contact.name">$name</p></div>
+</body></html>

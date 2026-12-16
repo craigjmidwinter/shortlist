@@ -1,0 +1,10 @@
+{
+ "id": "sample-labs-engineer",
+ "source": "fixture",
+ "company": "Sample Labs",
+ "title": "Senior Software Engineer",
+ "url": "",
+ "location": "Remote",
+ "description": "Sample Labs makes data tools. This role is fully remote.\n\nRequirements:\n- Strong Java and Kotlin experience\n- Experience with Python scripting\n- Familiarity with Kafka and Kubernetes\n- Ability to communicate with distributed teams\n",
+ "posted_at": "2026-12-01"
+}

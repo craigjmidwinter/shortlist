@@ -1,0 +1,7 @@
+Robin Example
+robin@example.com
++1 555 0100
+Springfield
+
+I worked at Example Corp as an engineer and built the deploy pipeline.
+Before that I wrote scheduling software at Sample Labs.

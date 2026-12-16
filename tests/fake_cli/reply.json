@@ -1,0 +1,16 @@
+{
+ "summary": {"text": "Software engineer with over a decade of experience building small, reliable web services and the tools around them.", "cites": ["role-1"]},
+ "bullets": [
+  {"text": "Cut nightly build time from 40 minutes to 12 by caching dependencies and splitting test suites.", "cites": ["role-1-b1"]},
+  {"text": "Led a team of four through a migration from a monolith to three services with no downtime.", "cites": ["role-1-b2"]},
+  {"text": "Wrote the on-call guide that the whole engineering group still uses.", "cites": ["role-1-b3"]},
+  {"text": "Built an internal reporting tool used by 60 staff each week.", "cites": ["role-2-b1"]},
+  {"text": "Led a team of 50 engineers across nine offices.", "cites": ["role-1-b1"]}
+ ],
+ "skills": ["skill-python", "skill-sql", "skill-testing"],
+ "education": ["edu-1"],
+ "cover": [
+  [{"text": "I build reliable services in Python and SQL.", "cites": ["skill-python", "skill-sql", "role-1"]}],
+  [{"text": "At Example Corp I led a team of four through a migration from a monolith to three services with no downtime.", "cites": ["role-1-b2"]}]
+ ]
+}

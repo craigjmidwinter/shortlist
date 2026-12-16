@@ -1,0 +1,21 @@
+Robin Example
+robin@example.com | +1 555 0100 | Springfield | profile.example.com/in/robin-example
+
+SUMMARY
+Platform engineer with ten years of experience building reliable internal tools.
+
+EXPERIENCE
+Senior Engineer, Example Corp
+Jan 2020 - Present
+- Built the deploy pipeline used by twelve teams.
+- Cut build times by forty percent.
+
+Engineer, Sample Labs
+Jun 2015 - Dec 2019
+- Wrote the lab scheduling service.
+
+EDUCATION
+BSc Computer Science, Springfield University, 2011 - 2015
+
+SKILLS
+Python, SQL, Docker, Testing

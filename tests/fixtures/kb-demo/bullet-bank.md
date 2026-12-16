@@ -1,0 +1,236 @@
+# Bullet bank
+
+## Theme: reliability
+Framing: lead with numbers for platform and SRE postings.
+- [Example Corp] Cut paging volume by 40% by rebuilding alert rules around user-facing symptoms.
+- [Example Corp] Introduced error budgets for six customer-facing services.
+- [Sample Labs] Added retries and idempotency keys to the billing export, ending duplicate invoices.
+
+## Theme: leadership
+> Framing: use for lead roles; soften for individual-contributor postings.
+
+### Example Corp
+- Mentored three junior engineers through their first on-call rotations.
+
+### Sample Labs
+- Ran the weekly design review for the payments team.
+
+## Theme: data
+- Built a self-serve metrics catalogue used by 60 analysts.
+- [Example Corp] Led an organisation of 50 engineers. (never-claim)
+
+## Theme: general
+- Drafted a runbook for the support team (sample line 001).
+- Reviewed a dashboard for the billing team (sample line 002).
+- Tidied a checklist for the search team (sample line 003).
+- Documented a backlog for the storage team (sample line 004).
+- Measured a test plan for the mobile team (sample line 005).
+- Checked a report for the support team (sample line 006).
+- Sorted a runbook for the billing team (sample line 007).
+- Drafted a dashboard for the search team (sample line 008).
+- Reviewed a checklist for the storage team (sample line 009).
+- Tidied a backlog for the mobile team (sample line 010).
+- Documented a test plan for the support team (sample line 011).
+- Measured a report for the billing team (sample line 012).
+- Checked a runbook for the search team (sample line 013).
+- Sorted a dashboard for the storage team (sample line 014).
+- Drafted a checklist for the mobile team (sample line 015).
+- Reviewed a backlog for the support team (sample line 016).
+- Tidied a test plan for the billing team (sample line 017).
+- Documented a report for the search team (sample line 018).
+- Measured a runbook for the storage team (sample line 019).
+- Checked a dashboard for the mobile team (sample line 020).
+- Sorted a checklist for the support team (sample line 021).
+- Drafted a backlog for the billing team (sample line 022).
+- Reviewed a test plan for the search team (sample line 023).
+- Tidied a report for the storage team (sample line 024).
+- Documented a runbook for the mobile team (sample line 025).
+- Measured a dashboard for the support team (sample line 026).
+- Checked a checklist for the billing team (sample line 027).
+- Sorted a backlog for the search team (sample line 028).
+- Drafted a test plan for the storage team (sample line 029).
+- Reviewed a report for the mobile team (sample line 030).
+- Tidied a runbook for the support team (sample line 031).
+- Documented a dashboard for the billing team (sample line 032).
+- Measured a checklist for the search team (sample line 033).
+- Checked a backlog for the storage team (sample line 034).
+- Sorted a test plan for the mobile team (sample line 035).
+- Drafted a report for the support team (sample line 036).
+- Reviewed a runbook for the billing team (sample line 037).
+- Tidied a dashboard for the search team (sample line 038).
+- Documented a checklist for the storage team (sample line 039).
+- Measured a backlog for the mobile team (sample line 040).
+- Checked a test plan for the support team (sample line 041).
+- Sorted a report for the billing team (sample line 042).
+- Drafted a runbook for the search team (sample line 043).
+- Reviewed a dashboard for the storage team (sample line 044).
+- Tidied a checklist for the mobile team (sample line 045).
+- Documented a backlog for the support team (sample line 046).
+- Measured a test plan for the billing team (sample line 047).
+- Checked a report for the search team (sample line 048).
+- Sorted a runbook for the storage team (sample line 049).
+- Drafted a dashboard for the mobile team (sample line 050).
+- Reviewed a checklist for the support team (sample line 051).
+- Tidied a backlog for the billing team (sample line 052).
+- Documented a test plan for the search team (sample line 053).
+- Measured a report for the storage team (sample line 054).
+- Checked a runbook for the mobile team (sample line 055).
+- Sorted a dashboard for the support team (sample line 056).
+- Drafted a checklist for the billing team (sample line 057).
+- Reviewed a backlog for the search team (sample line 058).
+- Tidied a test plan for the storage team (sample line 059).
+- Documented a report for the mobile team (sample line 060).
+- Measured a runbook for the support team (sample line 061).
+- Checked a dashboard for the billing team (sample line 062).
+- Sorted a checklist for the search team (sample line 063).
+- Drafted a backlog for the storage team (sample line 064).
+- Reviewed a test plan for the mobile team (sample line 065).
+- Tidied a report for the support team (sample line 066).
+- Documented a runbook for the billing team (sample line 067).
+- Measured a dashboard for the search team (sample line 068).
+- Checked a checklist for the storage team (sample line 069).
+- Sorted a backlog for the mobile team (sample line 070).
+- Drafted a test plan for the support team (sample line 071).
+- Reviewed a report for the billing team (sample line 072).
+- Tidied a runbook for the search team (sample line 073).
+- Documented a dashboard for the storage team (sample line 074).
+- Measured a checklist for the mobile team (sample line 075).
+- Checked a backlog for the support team (sample line 076).
+- Sorted a test plan for the billing team (sample line 077).
+- Drafted a report for the search team (sample line 078).
+- Reviewed a runbook for the storage team (sample line 079).
+- Tidied a dashboard for the mobile team (sample line 080).
+- Documented a checklist for the support team (sample line 081).
+- Measured a backlog for the billing team (sample line 082).
+- Checked a test plan for the search team (sample line 083).
+- Sorted a report for the storage team (sample line 084).
+- Drafted a runbook for the mobile team (sample line 085).
+- Reviewed a dashboard for the support team (sample line 086).
+- Tidied a checklist for the billing team (sample line 087).
+- Documented a backlog for the search team (sample line 088).
+- Measured a test plan for the storage team (sample line 089).
+- Checked a report for the mobile team (sample line 090).
+- Sorted a runbook for the support team (sample line 091).
+- Drafted a dashboard for the billing team (sample line 092).
+- Reviewed a checklist for the search team (sample line 093).
+- Tidied a backlog for the storage team (sample line 094).
+- Documented a test plan for the mobile team (sample line 095).
+- Measured a report for the support team (sample line 096).
+- Checked a runbook for the billing team (sample line 097).
+- Sorted a dashboard for the search team (sample line 098).
+- Drafted a checklist for the storage team (sample line 099).
+- Reviewed a backlog for the mobile team (sample line 100).
+- Tidied a test plan for the support team (sample line 101).
+- Documented a report for the billing team (sample line 102).
+- Measured a runbook for the search team (sample line 103).
+- Checked a dashboard for the storage team (sample line 104).
+- Sorted a checklist for the mobile team (sample line 105).
+- Drafted a backlog for the support team (sample line 106).
+- Reviewed a test plan for the billing team (sample line 107).
+- Tidied a report for the search team (sample line 108).
+- Documented a runbook for the storage team (sample line 109).
+- Measured a dashboard for the mobile team (sample line 110).
+- Checked a checklist for the support team (sample line 111).
+- Sorted a backlog for the billing team (sample line 112).
+- Drafted a test plan for the search team (sample line 113).
+- Reviewed a report for the storage team (sample line 114).
+- Tidied a runbook for the mobile team (sample line 115).
+- Documented a dashboard for the support team (sample line 116).
+- Measured a checklist for the billing team (sample line 117).
+- Checked a backlog for the search team (sample line 118).
+- Sorted a test plan for the storage team (sample line 119).
+- Drafted a report for the mobile team (sample line 120).
+- Reviewed a runbook for the support team (sample line 121).
+- Tidied a dashboard for the billing team (sample line 122).
+- Documented a checklist for the search team (sample line 123).
+- Measured a backlog for the storage team (sample line 124).
+- Checked a test plan for the mobile team (sample line 125).
+- Sorted a report for the support team (sample line 126).
+- Drafted a runbook for the billing team (sample line 127).
+- Reviewed a dashboard for the search team (sample line 128).
+- Tidied a checklist for the storage team (sample line 129).
+- Documented a backlog for the mobile team (sample line 130).
+- Measured a test plan for the support team (sample line 131).
+- Checked a report for the billing team (sample line 132).
+- Sorted a runbook for the search team (sample line 133).
+- Drafted a dashboard for the storage team (sample line 134).
+- Reviewed a checklist for the mobile team (sample line 135).
+- Tidied a backlog for the support team (sample line 136).
+- Documented a test plan for the billing team (sample line 137).
+- Measured a report for the search team (sample line 138).
+- Checked a runbook for the storage team (sample line 139).
+- Sorted a dashboard for the mobile team (sample line 140).
+- Drafted a checklist for the support team (sample line 141).
+- Reviewed a backlog for the billing team (sample line 142).
+- Tidied a test plan for the search team (sample line 143).
+- Documented a report for the storage team (sample line 144).
+- Measured a runbook for the mobile team (sample line 145).
+- Checked a dashboard for the support team (sample line 146).
+- Sorted a checklist for the billing team (sample line 147).
+- Drafted a backlog for the search team (sample line 148).
+- Reviewed a test plan for the storage team (sample line 149).
+- Tidied a report for the mobile team (sample line 150).
+- Documented a runbook for the support team (sample line 151).
+- Measured a dashboard for the billing team (sample line 152).
+- Checked a checklist for the search team (sample line 153).
+- Sorted a backlog for the storage team (sample line 154).
+- Drafted a test plan for the mobile team (sample line 155).
+- Reviewed a report for the support team (sample line 156).
+- Tidied a runbook for the billing team (sample line 157).
+- Documented a dashboard for the search team (sample line 158).
+- Measured a checklist for the storage team (sample line 159).
+- Checked a backlog for the mobile team (sample line 160).
+- Sorted a test plan for the support team (sample line 161).
+- Drafted a report for the billing team (sample line 162).
+- Reviewed a runbook for the search team (sample line 163).
+- Tidied a dashboard for the storage team (sample line 164).
+- Documented a checklist for the mobile team (sample line 165).
+- Measured a backlog for the support team (sample line 166).
+- Checked a test plan for the billing team (sample line 167).
+- Sorted a report for the search team (sample line 168).
+- Drafted a runbook for the storage team (sample line 169).
+- Reviewed a dashboard for the mobile team (sample line 170).
+- Tidied a checklist for the support team (sample line 171).
+- Documented a backlog for the billing team (sample line 172).
+- Measured a test plan for the search team (sample line 173).
+- Checked a report for the storage team (sample line 174).
+- Sorted a runbook for the mobile team (sample line 175).
+- Drafted a dashboard for the support team (sample line 176).
+- Reviewed a checklist for the billing team (sample line 177).
+- Tidied a backlog for the search team (sample line 178).
+- Documented a test plan for the storage team (sample line 179).
+- Measured a report for the mobile team (sample line 180).
+- Checked a runbook for the support team (sample line 181).
+- Sorted a dashboard for the billing team (sample line 182).
+- Drafted a checklist for the search team (sample line 183).
+- Reviewed a backlog for the storage team (sample line 184).
+- Tidied a test plan for the mobile team (sample line 185).
+- Documented a report for the support team (sample line 186).
+- Measured a runbook for the billing team (sample line 187).
+- Checked a dashboard for the search team (sample line 188).
+- Sorted a checklist for the storage team (sample line 189).
+- Drafted a backlog for the mobile team (sample line 190).
+- Reviewed a test plan for the support team (sample line 191).
+- Tidied a report for the billing team (sample line 192).
+- Documented a runbook for the search team (sample line 193).
+- Measured a dashboard for the storage team (sample line 194).
+- Checked a checklist for the mobile team (sample line 195).
+- Sorted a backlog for the support team (sample line 196).
+- Drafted a test plan for the billing team (sample line 197).
+- Reviewed a report for the search team (sample line 198).
+- Tidied a runbook for the storage team (sample line 199).
+- Documented a dashboard for the mobile team (sample line 200).
+- Measured a checklist for the support team (sample line 201).
+- Checked a backlog for the billing team (sample line 202).
+- Sorted a test plan for the search team (sample line 203).
+- Drafted a report for the storage team (sample line 204).
+- Reviewed a runbook for the mobile team (sample line 205).
+- Tidied a dashboard for the support team (sample line 206).
+- Documented a checklist for the billing team (sample line 207).
+- Measured a backlog for the search team (sample line 208).
+- Checked a test plan for the storage team (sample line 209).
+- Sorted a report for the mobile team (sample line 210).
+
+## Never claim
+- Managed a $10M budget across three regions.
+- Spoke at a national platform engineering conference.

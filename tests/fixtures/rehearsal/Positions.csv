@@ -1,0 +1,7 @@
+Company Name,Title,Description,Location,Started On,Finished On
+"Example Corp","Senior Engineer, Platform","- Built the deploy pipeline, used by twelve teams.
+- Said ""no"" to three risky migrations,
+and wrote down why.",Springfield,Jan 2020,
+"Sample Labs, Inc.",Engineer,"Wrote the lab scheduling service.
+Ran the on-call rota.",Springfield,Jun 2015,Dec 2019
+Initech Example,Intern,,"Springfield, IL",Jun 2014,Aug 2014

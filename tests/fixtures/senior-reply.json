@@ -1,0 +1,12 @@
+{"summary": {"text": "Principal engineer with fifteen years of experience building reliable platforms, data pipelines and the teams that run them.", "cites": ["role-1"]},
+ "bullets": [
+  {"text": "Led the redesign of the payments platform across 6 teams, cutting checkout failures by 38 percent in two quarters.", "cites": ["role-1-b1"]},
+  {"text": "Set the service reliability programme for 40 services, raising monthly availability from 99.5 to 99.95 percent.", "cites": ["role-1-b2"]},
+  {"text": "Built the event streaming backbone on Kafka that carries 3 billion messages a day with under 200 ms lag.", "cites": ["role-1-b4"]},
+  {"text": "Moved 85 services from virtual machines to Kubernetes with no customer-facing downtime over 9 months.", "cites": ["role-2-b2"]},
+  {"text": "Built the internal developer platform used by 120 engineers, cutting new service setup from 3 days to 40 minutes.", "cites": ["role-2-b3"]},
+  {"text": "Built the metrics and alerting stack on Prometheus and Grafana for 200 hosts.", "cites": ["role-3-b4"]}],
+ "skills": ["skill-python", "skill-go", "skill-kubernetes", "skill-terraform", "skill-kafka", "skill-site-reliability"],
+ "education": ["edu-1"],
+ "headline": "head-1",
+ "cover": [[{"text": "I build reliable platforms and the teams that run them.", "cites": ["role-1"]}]]}

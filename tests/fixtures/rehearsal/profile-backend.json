@@ -1,0 +1,128 @@
+{
+ "schema_version": 1,
+ "contact": {
+  "name": "Robin Example",
+  "email": "robin@example.com",
+  "phone": "+1 555 0100",
+  "location": "Springfield",
+  "links": []
+ },
+ "summary": "Backend engineer who builds reliable services.",
+ "roles": [
+  {
+   "id": "role-1",
+   "company": "Example Corp",
+   "title": "Senior Engineer",
+   "start": "2019-01",
+   "end": "",
+   "location": "Springfield",
+   "bullets": [
+    {
+     "id": "role-1-b1",
+     "text": "Built the deploy pipeline used by twelve teams, written in Python and Go.",
+     "flagship": false
+    },
+    {
+     "id": "role-1-b2",
+     "text": "Moved the orders data model onto PostgreSQL and cut query time by half.",
+     "flagship": false
+    },
+    {
+     "id": "role-1-b3",
+     "text": "Mentored four engineers and ran the on-call rota.",
+     "flagship": false
+    }
+   ]
+  },
+  {
+   "id": "role-2",
+   "company": "Sample Labs",
+   "title": "Engineer",
+   "start": "2014-06",
+   "end": "2019-01",
+   "location": "Springfield",
+   "bullets": [
+    {
+     "id": "role-2-b1",
+     "text": "Wrote the lab scheduling service in Java.",
+     "flagship": false
+    },
+    {
+     "id": "role-2-b2",
+     "text": "Added a Kafka queue between intake and reporting.",
+     "flagship": false
+    }
+   ]
+  }
+ ],
+ "skills": [
+  {
+   "id": "skill-1",
+   "name": "Python",
+   "category": ""
+  },
+  {
+   "id": "skill-2",
+   "name": "Go",
+   "category": ""
+  },
+  {
+   "id": "skill-3",
+   "name": "Java",
+   "category": ""
+  },
+  {
+   "id": "skill-4",
+   "name": "PostgreSQL",
+   "category": ""
+  },
+  {
+   "id": "skill-5",
+   "name": "Kafka",
+   "category": ""
+  },
+  {
+   "id": "skill-6",
+   "name": "Docker",
+   "category": ""
+  },
+  {
+   "id": "skill-7",
+   "name": "Mentoring",
+   "category": ""
+  }
+ ],
+ "education": [
+  {
+   "id": "edu-1",
+   "school": "Springfield University",
+   "degree": "BSc Computer Science",
+   "start": "2010",
+   "end": "2014"
+  }
+ ],
+ "stories": [],
+ "answers": [],
+ "preferences": {
+  "home_location": {
+   "city": "Springfield",
+   "region": "",
+   "country": "",
+   "city_pattern": ""
+  },
+  "locations": [],
+  "seniority_floor": "",
+  "comp_floor": null,
+  "comp_currency": "",
+  "role_family": "",
+  "languages": [],
+  "branch_ranks": {},
+  "branch_weights": {},
+  "skip_lists": {
+   "companies": [],
+   "titles": [],
+   "keywords": []
+  },
+  "scoring_axes": []
+ }
+}

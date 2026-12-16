@@ -1,0 +1,13 @@
+{
+  "claims": [
+    {"id": "c1", "fact": "Cut paging volume by 40% at Example Corp", "status": "verified"},
+    {"id": "c2", "fact": "Moved 30 services to Kubernetes at Example Corp", "status": "verified"},
+    {"id": "c3", "fact": "ledgerkit has 300 stars", "status": "pending"}
+  ],
+  "deny": [
+    {"id": "d1", "pattern": "\\b50 engineers\\b", "reason": "never managed that many"},
+    {"id": "d2", "pattern": "kubernetes (administrator )?certif", "reason": "the certification lapsed"},
+    {"id": "d3", "pattern": "\\$2M", "near": "budget", "reason": "the budget was shared"},
+    "people manager"
+  ]
+}

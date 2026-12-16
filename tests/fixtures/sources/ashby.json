@@ -1,0 +1,8 @@
+{"jobs": [
+ {"id": "c0ffee01-0000-4000-8000-000000000001", "title": "Platform Engineer", "location": "Remote",
+  "jobUrl": "https://boards.example.com/examplecorp/c0ffee01-0000-4000-8000-000000000001",
+  "descriptionPlain": "Run the platform in Python.", "publishedAt": "2026-01-07T09:00:00.000+00:00", "isListed": true},
+ {"id": "c0ffee01-0000-4000-8000-000000000002", "title": "Support Lead", "location": "Lisbon",
+  "jobUrl": "https://boards.example.com/examplecorp/c0ffee01-0000-4000-8000-000000000002",
+  "descriptionPlain": "Lead support.", "publishedAt": "2026-01-08T09:00:00.000+00:00"}
+]}

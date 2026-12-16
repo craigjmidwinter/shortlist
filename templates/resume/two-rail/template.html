@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>$title</title>
+<style>
+:root{$css_vars}
+@page{size:$page_size;margin:13mm 0 12mm}
+*{box-sizing:border-box}
+html{background:linear-gradient(to right,var(--rail) 0,var(--rail) var(--rail-w),var(--paper) var(--rail-w)) repeat-y}
+body{margin:0;color:var(--ink);font:var(--size)/1.45 var(--font-body)}
+.page{display:grid;grid-template-columns:var(--rail-w) 1fr;min-height:calc($page_height - 25mm);width:$page_width}
+main{grid-column:2;grid-row:1;padding:calc(1mm * var(--k)) 14mm 0 12mm}
+aside{grid-column:1;grid-row:1;padding:calc(1mm * var(--k)) 7mm 0 9mm;font-size:.93em}
+h1{font:400 2.5em/1.1 var(--font-display);color:var(--accent);margin:0 0 .15em}
+.headline{margin:0 0 calc(1.2em * var(--k));color:var(--muted);font-style:italic}
+h2{font:600 1.2em/1.2 var(--font-display);color:var(--accent);margin:calc(1.3em * var(--k)) 0 .4em}
+aside h2{margin-top:0}
+section{margin-bottom:calc(1.1em * var(--k))}
+.when{margin:0;color:var(--muted);font-size:.88em}
+.role{margin:0 0 calc(1em * var(--k))}
+h2,h3,.when,.org{break-after:avoid}
+li{break-inside:avoid}
+.role h3{font:600 1.05em/1.3 var(--font-display);margin:.1em 0 0}
+.org{color:var(--muted);margin:0 0 .25em}
+ul{margin:.2em 0 0;padding-left:1.1em}
+li{margin:0 0 .25em}
+aside ul{list-style:none;padding:0}
+aside .group{margin:0 0 .7em}
+aside .label{margin:0;color:var(--muted);font-size:.88em}
+aside p{margin:0 0 .3em;overflow-wrap:anywhere}
+</style></head>
+<body><div class="page">
+<main>
+<header><h1 data-source="contact.name">$name</h1>$headline</header>
+$main
+</main>
+<aside>
+$rail
+</aside>
+</div></body></html>

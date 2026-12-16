@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "contact": {
+    "name": "Robin Example",
+    "email": "robin@example.com",
+    "phone": "+1 555 0100",
+    "location": "Springfield",
+    "links": []
+  },
+  "summary": "Software engineer with over a decade of experience building small, reliable web services and the tools around them.",
+  "roles": [
+    {
+      "id": "role-1",
+      "company": "Example Corp",
+      "title": "Senior Software Engineer",
+      "start": "2021-03",
+      "end": "",
+      "location": "Springfield",
+      "bullets": [
+        {
+          "id": "role-1-b1",
+          "text": "Cut nightly build time from 40 minutes to 12 by caching dependencies and splitting test suites.",
+          "flagship": true
+        },
+        {
+          "id": "role-1-b2",
+          "text": "Led a team of four through a migration from a monolith to three services with no downtime.",
+          "flagship": true
+        },
+        {
+          "id": "role-1-b3",
+          "text": "Wrote the on-call guide that the whole engineering group still uses.",
+          "flagship": false
+        }
+      ]
+    },
+    {
+      "id": "role-2",
+      "company": "Sample Labs",
+      "title": "Software Engineer",
+      "start": "2017-06",
+      "end": "2021-02",
+      "location": "Springfield",
+      "bullets": [
+        {
+          "id": "role-2-b1",
+          "text": "Built an internal reporting tool used by 60 staff each week.",
+          "flagship": true
+        },
+        {
+          "id": "role-2-b2",
+          "text": "Reduced support tickets by a third by adding clear error messages to the intake form.",
+          "flagship": false
+        }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "id": "skill-python",
+      "name": "Python",
+      "category": "Languages"
+    },
+    {
+      "id": "skill-sql",
+      "name": "SQL",
+      "category": "Languages"
+    },
+    {
+      "id": "skill-testing",
+      "name": "Automated testing",
+      "category": "Practice"
+    }
+  ],
+  "education": [
+    {
+      "id": "edu-1",
+      "school": "Springfield State University",
+      "degree": "BSc Computer Science",
+      "start": "2013",
+      "end": "2017"
+    }
+  ],
+  "stories": [
+    {
+      "id": "story-1",
+      "title": "The migration that did not page anyone",
+      "text": "We moved a monolith to three services over a quarter. I wrote the cut-over plan, rehearsed it twice in staging, and we shipped with no downtime.",
+      "tags": [
+        "leadership",
+        "migration"
+      ]
+    }
+  ],
+  "answers": [
+    {
+      "id": "answer-1",
+      "question": "Why are you interested in this role?",
+      "text": "I enjoy turning slow, fragile processes into dependable ones, and this role is mostly that."
+    }
+  ],
+  "preferences": {
+    "home_location": {
+      "city": "Springfield",
+      "region": "",
+      "country": "",
+      "city_pattern": "springfield"
+    },
+    "locations": [
+      "Springfield",
+      "Remote"
+    ],
+    "seniority_floor": "senior",
+    "comp_floor": 100000,
+    "comp_currency": "USD",
+    "role_family": "software engineering",
+    "languages": [
+      "Python",
+      "SQL"
+    ],
+    "branch_ranks": {
+      "backend": 1,
+      "platform": 2
+    },
+    "branch_weights": {
+      "backend": 1.0,
+      "platform": 0.8
+    },
+    "skip_lists": {
+      "companies": [
+        "Sample Skip Co"
+      ],
+      "titles": [
+        "intern"
+      ],
+      "keywords": [
+        "unpaid"
+      ]
+    },
+    "scoring_axes": [
+      {
+        "id": "axis-skills",
+        "label": "Skills match",
+        "weight": 3
+      },
+      {
+        "id": "axis-location",
+        "label": "Location",
+        "weight": 1
+      }
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+Robin Example
+Springfield | robin@example.com | +1 555 0100
+
+EXPERIENCE
+Consultant — Globex Example, since 2021
+- Reviewed data pipelines for clients.
+Analyst, Acme Co, 2019
+- Maintained the price list.
+Intern, Initech Example (Summer 2018)
+- Wrote test scripts.
+Developer, Sample Labs, Mar 2015
+- Built the lab booking page.
+Support Lead, Example Corp, Present
+- Ran the help desk rota.
+Technician
+Globex Example
+2012
+- Repaired lab equipment.

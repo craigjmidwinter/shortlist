@@ -1,0 +1,12 @@
+Robin Example
+Springfield | robin@example.com | +1 555 0100
+
+Career
+Senior Engineer, Example Corp, 2019 – Present
+- Built the deploy pipeline.
+- Cut build times.
+Engineer, Sample Labs, 2014 – 2019
+- Wrote the scheduler.
+
+Education
+BSc Computer Science, Springfield University, 2014

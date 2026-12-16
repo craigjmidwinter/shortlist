@@ -1,0 +1,17 @@
+---
+id: hn-whoishiring
+title: "Source: Hacker News Who is hiring"
+status: open
+wave: 2
+labels: [source]
+---
+## What
+Read postings from Hacker News Who is hiring through the Source interface (sources/base.py).
+## Acceptance
+- [ ] terms re-read: URL, date, what they allow, required attribution and rate limit, recorded in terms()
+- [ ] off by default; turned on in config; makes no request until the user asks
+- [ ] maps every field it can onto Posting; unknown fields dropped, never guessed
+- [ ] a recorded-response fixture (invented or the provider's own documented sample), and a test with no network
+- [ ] the README's outbound-calls list names it
+## Not
+No login, cookie, browser automation or scraping.

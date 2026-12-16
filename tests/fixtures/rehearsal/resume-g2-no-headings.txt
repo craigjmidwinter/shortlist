@@ -1,0 +1,13 @@
+Jordan Placeholder
+jordan@example.com | +1 555 0100 | Springfield
+
+Staff Engineer
+Globex Example
+March 2019 – Present
+- Led the move to services.
+- Mentored six engineers.
+
+Engineer
+Initech Example
+June 2015 – February 2019
+- Owned the billing export.

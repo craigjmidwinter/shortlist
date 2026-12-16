@@ -1,0 +1,24 @@
+keep	Senior Platform Engineer	Remote	120000	Python	At floor with matching skill
+keep	Staff Backend Engineer	Remote	155000	SQL	Above floor and SQL overlap
+keep	Senior Developer	Remote	0	Python	Unknown salary is acceptable
+keep	Senior Data Engineer	Remote	135000	SQL|Kafka	Partial overlap worth exploring
+keep	Senior Software Engineer	Remote	145000	Python|Terraform	One infrastructure gap
+keep	Lead Developer	Remote	140000	Python	Lead meets level
+keep	Senior Backend Engineer	Remote	125000	SQL|Python	Both skills evidenced
+keep	Senior Platform Developer	Remote	130000	Kubernetes	Cloud overlap
+keep	Staff Platform Engineer	Remote	0	Kubernetes|Docker	Container gap with adjacent experience
+keep	Senior Engineer	Remote	170000	SQL	General title with relevant skills
+keep	Senior Developer	Remote	145000	Python|Incident reviews	Review evidence missing
+keep	Senior Software Developer	Remote	121000	Python|SQL	Just above floor
+drop	Junior Developer	Remote	125000	Python	Junior title
+drop	Software Engineer	Remote	140000	Python	Mid level below minimum
+drop	Backend Intern	Remote	130000	SQL	Internship
+drop	Senior Platform Engineer	Remote	119000	Python	Top below floor
+drop	Staff Developer	Remote	90000	SQL	Low pay despite title
+drop	Senior Developer	On-site	140000	Python	Office only
+drop	Senior Backend Engineer	Hybrid	150000	SQL	Regular commute
+drop	Senior Sales Engineer	Remote	145000	Python	Excluded sales title
+drop	Senior Developer	Remote	145000	Python|Gambling systems	Excluded industry
+drop	Senior Support Engineer	Remote	140000	SQL	Excluded support title
+drop	Senior Developer	Remote	140000	Java|Scala	No stack overlap
+drop	Senior Engineer	Remote	145000	Active security clearance	No evidence for mandatory credential

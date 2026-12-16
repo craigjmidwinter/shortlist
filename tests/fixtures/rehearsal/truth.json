@@ -1,0 +1,534 @@
+{
+ "resume-a-company-first": {
+  "name": "Robin Example",
+  "email": "robin@example.com",
+  "phone": "+1 555 0100",
+  "location": "Springfield",
+  "roles": [
+   {
+    "title": "Senior Engineer",
+    "company": "Example Corp",
+    "start": "2019",
+    "end": "",
+    "bullets": 2,
+    "location": ""
+   },
+   {
+    "title": "Engineer",
+    "company": "Sample Labs",
+    "start": "2014",
+    "end": "2019",
+    "bullets": 2,
+    "location": ""
+   }
+  ],
+  "skills": [
+   "Python",
+   "Go",
+   "PostgreSQL",
+   "Docker"
+  ],
+  "education": [
+   "Springfield University"
+  ]
+ },
+ "resume-b-three-lines": {
+  "name": "Jordan Placeholder",
+  "email": "jordan@example.com",
+  "phone": "+1 555 0100",
+  "location": "Springfield",
+  "roles": [
+   {
+    "title": "Staff Software Engineer",
+    "company": "Globex Example",
+    "start": "March 2019",
+    "end": "",
+    "bullets": 2,
+    "location": ""
+   },
+   {
+    "title": "Software Engineer II",
+    "company": "Initech Example",
+    "start": "June 2015",
+    "end": "February 2019",
+    "bullets": 1,
+    "location": ""
+   }
+  ],
+  "skills": [
+   "Java",
+   "Kotlin",
+   "PostgreSQL",
+   "Kafka",
+   "AWS"
+  ],
+  "education": [
+   "Springfield Institute of Technology"
+  ]
+ },
+ "resume-c-tabs": {
+  "name": "Sam Sample",
+  "email": "sam@example.com",
+  "phone": "+1 555 0100",
+  "location": "Springfield",
+  "roles": [
+   {
+    "title": "Lead Analyst",
+    "company": "Acme Co",
+    "start": "Jan 2018",
+    "end": "",
+    "bullets": 2,
+    "location": ""
+   },
+   {
+    "title": "Analyst",
+    "company": "Globex Example",
+    "start": "Mar 2014",
+    "end": "Dec 2017",
+    "bullets": 1,
+    "location": ""
+   }
+  ],
+  "skills": [
+   "SQL",
+   "Excel",
+   "Tableau",
+   "R"
+  ],
+  "education": [
+   "Springfield University"
+  ]
+ },
+ "resume-d-skills-heavy": {
+  "name": "Robin Example",
+  "email": "robin@example.com",
+  "phone": "+1 555 0100",
+  "location": "Springfield",
+  "roles": [
+   {
+    "title": "Senior Backend Engineer",
+    "company": "Initech Example",
+    "start": "2017",
+    "end": "",
+    "bullets": 1,
+    "location": ""
+   },
+   {
+    "title": "Backend Engineer",
+    "company": "Sample Labs",
+    "start": "2012",
+    "end": "2017",
+    "bullets": 1,
+    "location": ""
+   }
+  ],
+  "skills": [
+   "Python",
+   "Go",
+   "SQL",
+   "Bash",
+   "AWS (EC2, S3, Lambda)",
+   "Docker",
+   "Kubernetes",
+   "Terraform",
+   "PostgreSQL",
+   "Redis",
+   "Kafka",
+   "Code review",
+   "Mentoring",
+   "On-call",
+   "Incident response"
+  ],
+  "education": [
+   "Springfield University"
+  ],
+  "summary_starts": "Backend engineer with more than ten years",
+  "summary_ends": "before any code is written."
+ },
+ "resume-e-career-changer": {
+  "name": "Sam Sample",
+  "email": "sam@example.com",
+  "phone": "+1 555 0100",
+  "location": "Springfield, IL",
+  "roles": [
+   {
+    "title": "Store Operations Manager",
+    "company": "Acme Co",
+    "start": "Jan 2016",
+    "end": "Aug 2024",
+    "bullets": 2,
+    "location": ""
+   }
+  ],
+  "skills": [
+   "Excel",
+   "SQL",
+   "Tableau",
+   "Inventory planning"
+  ],
+  "education": [
+   "Springfield Community College"
+  ],
+  "must_surface": [
+   "Sales dashboard",
+   "Open data volunteering tracker",
+   "Example Data Analytics Certificate"
+  ]
+ },
+ "resume-f-two-column": {
+  "name": "Sam Sample",
+  "email": "sam@example.com",
+  "phone": "+1 555 0100",
+  "location": "Springfield",
+  "roles": [
+   {
+    "title": "Data Analyst",
+    "company": "Globex Example",
+    "start": "2020",
+    "end": "",
+    "bullets": 2,
+    "location": ""
+   },
+   {
+    "title": "Junior Analyst",
+    "company": "Acme Co",
+    "start": "2017",
+    "end": "2020",
+    "bullets": 1,
+    "location": ""
+   }
+  ],
+  "skills": [
+   "SQL",
+   "Excel",
+   "Tableau"
+  ],
+  "education": [
+   "Springfield University"
+  ],
+  "must_surface": [
+   "English",
+   "Spanish"
+  ]
+ },
+ "resume-g1-career-heading": {
+  "name": "Robin Example",
+  "email": "robin@example.com",
+  "phone": "+1 555 0100",
+  "location": "Springfield",
+  "roles": [
+   {
+    "title": "Senior Engineer",
+    "company": "Example Corp",
+    "start": "2019",
+    "end": "",
+    "bullets": 2,
+    "location": ""
+   },
+   {
+    "title": "Engineer",
+    "company": "Sample Labs",
+    "start": "2014",
+    "end": "2019",
+    "bullets": 1,
+    "location": ""
+   }
+  ],
+  "education": [
+   "Springfield University"
+  ]
+ },
+ "resume-g2-no-headings": {
+  "name": "Jordan Placeholder",
+  "email": "jordan@example.com",
+  "phone": "+1 555 0100",
+  "location": "Springfield",
+  "roles": [
+   {
+    "title": "Staff Engineer",
+    "company": "Globex Example",
+    "start": "March 2019",
+    "end": "",
+    "bullets": 2,
+    "location": ""
+   },
+   {
+    "title": "Engineer",
+    "company": "Initech Example",
+    "start": "June 2015",
+    "end": "February 2019",
+    "bullets": 1,
+    "location": ""
+   }
+  ]
+ },
+ "resume-g3-unknown-heading": {
+  "name": "Sam Sample",
+  "email": "sam@example.com",
+  "phone": "+1 555 0100",
+  "location": "Springfield",
+  "roles": [
+   {
+    "title": "Data Analyst",
+    "company": "Globex Example",
+    "start": "2020",
+    "end": "",
+    "bullets": 1,
+    "location": ""
+   },
+   {
+    "title": "Junior Analyst",
+    "company": "Acme Co",
+    "start": "2017",
+    "end": "2020",
+    "bullets": 1,
+    "location": ""
+   }
+  ],
+  "must_surface": [
+   "My working life"
+  ]
+ },
+ "resume-g4-no-dates": {
+  "name": "Robin Example",
+  "email": "robin@example.com",
+  "phone": "+1 555 0100",
+  "location": "Springfield",
+  "roles": [],
+  "must_surface": [
+   "Example Corp",
+   "Sample Labs"
+  ],
+  "unplaced_section": "experience?"
+ },
+ "resume-h-single-dates": {
+  "name": "Robin Example",
+  "email": "robin@example.com",
+  "phone": "+1 555 0100",
+  "location": "Springfield",
+  "roles": [
+   {
+    "title": "Consultant",
+    "company": "Globex Example",
+    "start": "2021",
+    "end": "",
+    "bullets": 1,
+    "location": ""
+   },
+   {
+    "title": "Analyst",
+    "company": "Acme Co",
+    "start": "2019",
+    "end": "",
+    "bullets": 1,
+    "location": ""
+   },
+   {
+    "title": "Intern",
+    "company": "Initech Example",
+    "start": "Summer 2018",
+    "end": "",
+    "bullets": 1,
+    "location": ""
+   },
+   {
+    "title": "Developer",
+    "company": "Sample Labs",
+    "start": "Mar 2015",
+    "end": "",
+    "bullets": 1,
+    "location": ""
+   },
+   {
+    "title": "Support Lead",
+    "company": "Example Corp",
+    "start": "",
+    "end": "",
+    "bullets": 1,
+    "location": ""
+   },
+   {
+    "title": "Technician",
+    "company": "Globex Example",
+    "start": "2012",
+    "end": "",
+    "bullets": 1,
+    "location": ""
+   }
+  ]
+ },
+ "resume-k-sidebar-first": {
+  "name": "Sam Sample",
+  "email": "sam@example.com",
+  "phone": "+1 555 0100",
+  "location": "Springfield",
+  "roles": [
+   {
+    "title": "Data Analyst",
+    "company": "Globex Example",
+    "start": "2020",
+    "end": "",
+    "bullets": 2,
+    "location": ""
+   },
+   {
+    "title": "Junior Analyst",
+    "company": "Acme Co",
+    "start": "2017",
+    "end": "2020",
+    "bullets": 1,
+    "location": ""
+   }
+  ],
+  "skills": [
+   "SQL",
+   "Excel",
+   "Tableau"
+  ],
+  "education": [
+   "Springfield University"
+  ],
+  "must_surface": [
+   "English",
+   "Spanish"
+  ]
+ },
+ "twocol-interleaved": {
+  "email": "sam@example.com",
+  "phone": "+1 555 0100",
+  "location": "Springfield",
+  "roles": [
+   {
+    "title": "Data Analyst",
+    "company": "Globex Example",
+    "start": "2020",
+    "end": "",
+    "bullets": 2,
+    "location": ""
+   },
+   {
+    "title": "Junior Analyst",
+    "company": "Acme Co",
+    "start": "2017",
+    "end": "2020",
+    "bullets": 1,
+    "location": ""
+   }
+  ],
+  "skills": [
+   "SQL",
+   "Excel",
+   "Tableau"
+  ],
+  "education": [
+   "Springfield University"
+  ],
+  "must_surface": [
+   "English",
+   "Spanish"
+  ]
+ },
+ "pdf-two-column-rows": {
+  "name": "Sam Sample",
+  "email": "sam@example.com",
+  "phone": "+1 555 0100",
+  "location": "Springfield",
+  "roles": [
+   {
+    "title": "Data Analyst",
+    "company": "Globex Example",
+    "start": "2020",
+    "end": "",
+    "bullets": 2,
+    "location": ""
+   },
+   {
+    "title": "Junior Analyst",
+    "company": "Acme Co",
+    "start": "2017",
+    "end": "2020",
+    "bullets": 1,
+    "location": ""
+   }
+  ],
+  "skills": [
+   "SQL",
+   "Excel",
+   "Tableau"
+  ],
+  "education": [
+   "Springfield University"
+  ],
+  "must_surface": [
+   "English",
+   "Spanish"
+  ]
+ },
+ "linkedin-save-to-pdf": {
+  "name": "Robin Example",
+  "email": "robin@example.com",
+  "location": "Springfield",
+  "roles": [
+   {
+    "title": "Senior Platform Engineer",
+    "company": "Example Corp",
+    "start": "October 2021",
+    "end": "",
+    "bullets": 1,
+    "location": ""
+   },
+   {
+    "title": "Platform Engineer",
+    "company": "Example Corp",
+    "start": "January 2020",
+    "end": "September 2021",
+    "bullets": 1,
+    "location": ""
+   },
+   {
+    "title": "Engineer",
+    "company": "Sample Labs",
+    "start": "June 2015",
+    "end": "December 2019",
+    "bullets": 1,
+    "location": ""
+   }
+  ],
+  "skills": [
+   "Python",
+   "Distributed Systems",
+   "Mentoring"
+  ],
+  "education": [
+   "Springfield University"
+  ]
+ },
+ "Positions": {
+  "roles": [
+   {
+    "title": "Senior Engineer, Platform",
+    "company": "Example Corp",
+    "start": "Jan 2020",
+    "end": "",
+    "bullets": 2,
+    "location": ""
+   },
+   {
+    "title": "Engineer",
+    "company": "Sample Labs, Inc.",
+    "start": "Jun 2015",
+    "end": "Dec 2019",
+    "bullets": 2,
+    "location": ""
+   },
+   {
+    "title": "Intern",
+    "company": "Initech Example",
+    "start": "Jun 2014",
+    "end": "Aug 2014",
+    "bullets": 0,
+    "location": ""
+   }
+  ]
+ }
+}

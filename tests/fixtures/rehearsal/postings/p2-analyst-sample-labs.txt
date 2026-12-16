@@ -1,0 +1,17 @@
+Data Analyst - Sample Labs
+
+Sample Labs turns lab data into decisions. Join a small team in Springfield.
+
+Responsibilities
+– Build weekly dashboards for lab managers
+– Answer ad hoc questions with SQL
+
+Requirements
+– Proficiency in SQL
+– Experience building dashboards in Tableau or a similar tool
+– Comfortable with Excel
+– 2+ years of experience analysing data
+
+Perks
+– Health cover
+– Learning budget

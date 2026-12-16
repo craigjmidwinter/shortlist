@@ -1,0 +1,318 @@
+{
+ "schema_version": 1,
+ "contact": {
+  "name": "Robin Example",
+  "email": "robin@example.com",
+  "phone": "+1 555 0100",
+  "location": "Springfield",
+  "links": []
+ },
+ "summary": "Software engineer with over a decade of experience building small, reliable web services and the tools around them.",
+ "roles": [
+  {
+   "id": "role-1",
+   "company": "Example Corp",
+   "title": "Staff Software Engineer",
+   "start": "2022-03",
+   "end": "",
+   "location": "Springfield",
+   "bullets": [
+    {
+     "id": "role-1-b1",
+     "text": "Redesigned billing around a single ledger entry per purchase. Retrying a failed payment now returns the original receipt, eliminating duplicate charges during peak traffic.",
+     "flagship": true
+    },
+    {
+     "id": "role-1-b2",
+     "text": "Built a reporting pipeline that lets support staff trace an invoice from checkout through settlement without asking an engineer to query the database. The report includes adjustments and refunds.",
+     "flagship": false
+    },
+    {
+     "id": "role-1-b3",
+     "text": "When three teams began collecting the same usage data, brought them together to agree on event names, ownership and a timetable for retiring redundant feeds. Retired the last duplicate feed in June.",
+     "flagship": false
+    },
+    {
+     "id": "role-1-b4",
+     "text": "Set a release policy for changes to pricing rules. Each change runs against a month of sample orders and shows reviewers exactly which totals would change.",
+     "flagship": false
+    },
+    {
+     "id": "role-1-b5",
+     "text": "Replaced a dozen noisy alerts with two measures of customer impact, missed renewals and delayed receipts. Overnight calls fell by 60 percent.",
+     "flagship": false
+    }
+   ]
+  },
+  {
+   "id": "role-2",
+   "company": "Sample Labs",
+   "title": "Senior Software Engineer",
+   "start": "2019-03",
+   "end": "2022-02",
+   "location": "Springfield",
+   "bullets": [
+    {
+     "id": "role-2-b1",
+     "text": "Moved the search index to a new storage engine without taking the catalog offline. Compared results from both engines on a sample of live queries before switching traffic.",
+     "flagship": true
+    },
+    {
+     "id": "role-2-b2",
+     "text": "A single popular query could exhaust the worker pool. Added a shared cache and cut the slowest searches from four seconds to under half a second.",
+     "flagship": false
+    },
+    {
+     "id": "role-2-b3",
+     "text": "Paired with designers to make product filters usable from the keyboard, then added regression tests covering focus order and screen reader announcements.",
+     "flagship": false
+    },
+    {
+     "id": "role-2-b4",
+     "text": "Taught six engineers how to read query plans through weekly workshops built around slow searches they had encountered in production. Each person took a turn leading the review.",
+     "flagship": false
+    },
+    {
+     "id": "role-2-b5",
+     "text": "Gave catalog editors a preview of search results before publication so they could spot missing tags and correct spelling errors while editing a listing, before the next index rebuild.",
+     "flagship": false
+    }
+   ]
+  },
+  {
+   "id": "role-3",
+   "company": "Acme Co",
+   "title": "Software Engineer",
+   "start": "2016-03",
+   "end": "2019-02",
+   "location": "Springfield",
+   "bullets": [
+    {
+     "id": "role-3-b1",
+     "text": "Split a nightly warehouse import into batches that resume at the last successful row. A bad file now holds up one supplier instead of delaying the entire morning shipment.",
+     "flagship": true
+    },
+    {
+     "id": "role-3-b2",
+     "text": "Mapped five different spreadsheet layouts to a common inventory record and flagged ambiguous units for review before quantities reached the stockroom.",
+     "flagship": false
+    },
+    {
+     "id": "role-3-b3",
+     "text": "Wrote a script to compare physical counts with inventory history. It highlighted transfers recorded twice and saved two hours of reconciliation each Friday.",
+     "flagship": false
+    },
+    {
+     "id": "role-3-b4",
+     "text": "After tracing missing shipments to a daylight saving time change, switched dispatch calculations to local calendar dates and tested both clock transitions across four shipping regions.",
+     "flagship": false
+    },
+    {
+     "id": "role-3-b5",
+     "text": "Introduced printable bin labels with large type and a short location code. Pickers could identify a shelf from the aisle even when scanners were unavailable or the wireless signal dropped.",
+     "flagship": false
+    }
+   ]
+  },
+  {
+   "id": "role-4",
+   "company": "Example Corp",
+   "title": "Software Engineer",
+   "start": "2013-03",
+   "end": "2016-02",
+   "location": "Springfield",
+   "bullets": [
+    {
+     "id": "role-4-b1",
+     "text": "Delivered a scheduling calendar for training coordinators, with a weekly view that exposed room conflicts before invitations went out to participants. Coordinators could move a class directly from that view.",
+     "flagship": true
+    },
+    {
+     "id": "role-4-b2",
+     "text": "Cut registration time in half by carrying course details forward from the previous session and asking organizers to confirm only the fields that had changed.",
+     "flagship": false
+    },
+    {
+     "id": "role-4-b3",
+     "text": "Designed a waiting list that offered cancellations in signup order. Unclaimed seats passed to the next person after 24 hours, with every offer recorded for review.",
+     "flagship": false
+    },
+    {
+     "id": "role-4-b4",
+     "text": "Turned a paper attendance sheet into a form instructors could use offline and sync once they returned to the office, even after closing the browser or restarting a device.",
+     "flagship": false
+    },
+    {
+     "id": "role-4-b5",
+     "text": "Found and fixed a race between two booking requests for the final place in a class. Added a test that submits both requests together and checks the roster.",
+     "flagship": false
+    }
+   ]
+  },
+  {
+   "id": "role-5",
+   "company": "Sample Labs",
+   "title": "Junior Developer",
+   "start": "2010-03",
+   "end": "2013-02",
+   "location": "Springfield",
+   "bullets": [
+    {
+     "id": "role-5-b1",
+     "text": "Created reusable page layouts for a public library catalog, giving branches space for opening hours, directions and notices without requiring custom code or a separate site for each location.",
+     "flagship": true
+    },
+    {
+     "id": "role-5-b2",
+     "text": "Converted more than 800 book descriptions from plain text to structured records and produced a short exception list for librarians to check by hand.",
+     "flagship": false
+    },
+    {
+     "id": "role-5-b3",
+     "text": "Made the loan renewal form retain valid entries after an error. Readers could correct a single card number without typing the rest of the request again, even when renewing several loans at once.",
+     "flagship": false
+    },
+    {
+     "id": "role-5-b4",
+     "text": "Tracked a printing problem to a fixed column width and wrote a separate print stylesheet that kept long titles and call numbers together on narrow slips.",
+     "flagship": false
+    },
+    {
+     "id": "role-5-b5",
+     "text": "Documented the steps for setting up a local development database, including a small set of sample loans that exercised overdue reminders and holiday closures.",
+     "flagship": false
+    }
+   ]
+  },
+  {
+   "id": "role-6",
+   "company": "Acme Co",
+   "title": "Support Engineer",
+   "start": "2007-03",
+   "end": "2010-02",
+   "location": "Springfield",
+   "bullets": [
+    {
+     "id": "role-6-b1",
+     "text": "Resolved recurring connection failures at remote offices by comparing diagnostic logs across shifts and isolating a timeout that interrupted large file transfers.",
+     "flagship": true
+    },
+    {
+     "id": "role-6-b2",
+     "text": "Created a troubleshooting guide for blank printouts, starting with a one-page test that distinguished a driver problem from an empty ink cartridge. Added sample output for each printer model.",
+     "flagship": false
+    },
+    {
+     "id": "role-6-b3",
+     "text": "Handled an average of 25 requests per day by phone and email, following up with callers after repairs to check that they could finish their original task.",
+     "flagship": false
+    },
+    {
+     "id": "role-6-b4",
+     "text": "Grouped incoming tickets by symptom and sent a weekly digest to developers. The first report linked several apparently unrelated crashes to a single document format.",
+     "flagship": false
+    },
+    {
+     "id": "role-6-b5",
+     "text": "Ran short orientation sessions for new staff on restoring previous versions of shared files and recovering accidentally deleted folders from backup copies without losing more recent edits.",
+     "flagship": false
+    }
+   ]
+  }
+ ],
+ "skills": [
+  {
+   "id": "skill-python",
+   "name": "Python",
+   "category": "Languages"
+  },
+  {
+   "id": "skill-sql",
+   "name": "SQL",
+   "category": "Languages"
+  },
+  {
+   "id": "skill-testing",
+   "name": "Automated testing",
+   "category": "Practice"
+  }
+ ],
+ "education": [
+  {
+   "id": "edu-1",
+   "school": "Springfield State University",
+   "degree": "BSc Computer Science",
+   "start": "2013",
+   "end": "2017"
+  }
+ ],
+ "stories": [
+  {
+   "id": "story-1",
+   "title": "The migration that did not page anyone",
+   "text": "We moved a monolith to three services over a quarter. I wrote the cut-over plan, rehearsed it twice in staging, and we shipped with no downtime.",
+   "tags": [
+    "leadership",
+    "migration"
+   ]
+  }
+ ],
+ "answers": [
+  {
+   "id": "answer-1",
+   "question": "Why are you interested in this role?",
+   "text": "I enjoy turning slow, fragile processes into dependable ones, and this role is mostly that."
+  }
+ ],
+ "preferences": {
+  "home_location": {
+   "city": "Springfield",
+   "region": "",
+   "country": "",
+   "city_pattern": "springfield"
+  },
+  "locations": [
+   "Springfield",
+   "Remote"
+  ],
+  "seniority_floor": "senior",
+  "comp_floor": 100000,
+  "comp_currency": "USD",
+  "role_family": "software engineering",
+  "languages": [
+   "Python",
+   "SQL"
+  ],
+  "branch_ranks": {
+   "backend": 1,
+   "platform": 2
+  },
+  "branch_weights": {
+   "backend": 1.0,
+   "platform": 0.8
+  },
+  "skip_lists": {
+   "companies": [
+    "Sample Skip Co"
+   ],
+   "titles": [
+    "intern"
+   ],
+   "keywords": [
+    "unpaid"
+   ]
+  },
+  "scoring_axes": [
+   {
+    "id": "axis-skills",
+    "label": "Skills match",
+    "weight": 3
+   },
+   {
+    "id": "axis-location",
+    "label": "Location",
+    "weight": 1
+   }
+  ]
+ }
+}

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>$title</title>
+<style>
+:root{$css_vars}
+@page{size:$page_size;margin:14mm 0 13mm}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:var(--size)/1.45 var(--font-body)}
+.page{width:$page_width;padding:calc(2mm * var(--k)) 16mm 0 14mm}
+header{display:grid;grid-template-columns:32mm 1fr;column-gap:6mm;align-items:start;margin:0 0 calc(1.6em * var(--k))}
+h1{grid-column:2;grid-row:1;font:600 2.2em/1.1 var(--font-display);margin:0;color:var(--ink)}
+.contact{grid-column:1;grid-row:1;font-size:.82em;line-height:1.5;padding-top:.3em}
+.contact p{margin:0;overflow-wrap:anywhere}
+section{margin:0 0 calc(1.3em * var(--k))}
+h2,h3,.org{break-after:avoid}
+li{break-inside:avoid}
+h2{font:700 .95em/1.3 var(--font-display);color:var(--accent);margin:0 0 .5em}
+.entry{margin:0 0 calc(.9em * var(--k));display:grid;grid-template-columns:32mm 1fr;column-gap:6mm}
+.entry .when{color:var(--muted);font-size:.88em;margin:.15em 0 0}
+.entry h3{font:600 1em/1.3 var(--font-body);margin:0}
+.org{margin:0 0 .25em;color:var(--muted)}
+ul{margin:.2em 0 0;padding-left:1.1em}
+li{margin:0 0 .25em}
+p{margin:0 0 .3em}
+</style></head>
+<body><div class="page">
+<header><h1 data-source="contact.name">$name</h1>$headline</header>
+$main
+</div></body></html>

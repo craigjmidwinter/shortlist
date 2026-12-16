@@ -1,0 +1,11 @@
+{
+  "name": "job-search-kit",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "start": "python3 server/app.py",
+    "test": "python3 -m unittest discover -s tests -p \"*_test.py\"",
+    "gates": "python3 tools/leak_scan.py tree && python3 tools/fleet_scan.py scan && python3 tools/fleet_scan.py scope && python3 tools/contrast.py && python3 tools/contrast.py --control && python3 tools/standards_check.py && python3 tools/ats_gate.py"
+  }
+}

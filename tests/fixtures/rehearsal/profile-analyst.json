@@ -1,0 +1,98 @@
+{
+ "schema_version": 1,
+ "contact": {
+  "name": "Sam Sample",
+  "email": "sam@example.com",
+  "phone": "+1 555 0100",
+  "location": "Springfield",
+  "links": []
+ },
+ "summary": "Retail operations manager moving into data analysis.",
+ "roles": [
+  {
+   "id": "role-1",
+   "company": "Acme Co",
+   "title": "Store Operations Manager",
+   "start": "2016-01",
+   "end": "2024-08",
+   "location": "Springfield",
+   "bullets": [
+    {
+     "id": "role-1-b1",
+     "text": "Tracked weekly stock levels in Excel for a nine person team.",
+     "flagship": false
+    },
+    {
+     "id": "role-1-b2",
+     "text": "Cut shrinkage by a fifth after finding the cause in the sales data.",
+     "flagship": false
+    }
+   ]
+  },
+  {
+   "id": "role-2",
+   "company": "Globex Example",
+   "title": "Sales Assistant",
+   "start": "2012-06",
+   "end": "2015-12",
+   "location": "Springfield",
+   "bullets": [
+    {
+     "id": "role-2-b1",
+     "text": "Served customers and balanced the till.",
+     "flagship": false
+    }
+   ]
+  }
+ ],
+ "skills": [
+  {
+   "id": "skill-1",
+   "name": "Excel",
+   "category": ""
+  },
+  {
+   "id": "skill-2",
+   "name": "SQL",
+   "category": ""
+  },
+  {
+   "id": "skill-3",
+   "name": "Tableau",
+   "category": ""
+  }
+ ],
+ "education": [
+  {
+   "id": "edu-1",
+   "school": "Springfield Community College",
+   "degree": "AS Business Administration",
+   "start": "2010",
+   "end": "2012"
+  }
+ ],
+ "stories": [],
+ "answers": [],
+ "preferences": {
+  "home_location": {
+   "city": "Springfield",
+   "region": "",
+   "country": "",
+   "city_pattern": ""
+  },
+  "locations": [],
+  "seniority_floor": "",
+  "comp_floor": null,
+  "comp_currency": "",
+  "role_family": "",
+  "languages": [],
+  "branch_ranks": {},
+  "branch_weights": {},
+  "skip_lists": {
+   "companies": [],
+   "titles": [],
+   "keywords": []
+  },
+  "scoring_axes": []
+ }
+}

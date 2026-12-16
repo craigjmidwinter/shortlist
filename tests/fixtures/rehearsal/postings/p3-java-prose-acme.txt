@@ -1,0 +1,3 @@
+Java Developer at Acme Co
+
+Acme Co builds point of sale software for small shops. We are looking for a Java Developer to join our team in Springfield. You will have at least three years of experience with Java and Spring, a good grasp of SQL, and the habit of writing tests as you go. Experience with Docker is a plus. We offer flexible hours, a pension plan and twenty five days of holiday. Send us a note about the best thing you have built.

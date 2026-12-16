@@ -1,0 +1,18 @@
+Staff Data Engineer
+Initech Example, Springfield
+
+We move a lot of data. We need someone who has done it before.
+
+Responsibilities:
+* Own the data platform roadmap
+* Lead a team of six engineers
+
+Who you are
+* 15+ years of professional experience in data engineering
+* Deep experience with Spark and Airflow
+* Hands-on with AWS
+* Proven record of mentoring staff
+
+What we offer
+* Remote friendly
+* Generous parental leave

@@ -1,0 +1,26 @@
+Senior Backend Engineer
+
+About us
+Example Corp is a fast-growing, mission-driven company on a journey to change how people pay their bills. We are a family of passionate builders who work hard and play hard. Our culture is built on trust.
+
+What you'll do
+- Design and run the services behind our payments API
+- Review code and mentor engineers
+- Take part in the on-call rotation
+
+What you'll need
+- 5+ years of experience building backend services in Python or Go
+- Strong knowledge of PostgreSQL and relational data modelling
+- Experience with Kafka or a similar message queue
+- Excellent communication skills
+
+Nice to have
+- Kubernetes
+- Terraform
+
+Benefits
+- Competitive salary and equity
+- Unlimited paid time off
+- Free lunch on Fridays
+
+Example Corp is an equal opportunity employer.

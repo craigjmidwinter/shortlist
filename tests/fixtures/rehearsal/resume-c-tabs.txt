@@ -1,0 +1,16 @@
+Sam Sample
+Springfield  |  sam@example.com  |  +1 555 0100
+
+Experience
+Lead Analyst	Jan 2018 – Present
+Acme Co	Springfield
+• Rebuilt the weekly sales report in SQL.
+• Trained four analysts on the new report.
+Analyst, Globex Example	Mar 2014 – Dec 2017
+• Cleaned the customer table and removed duplicates.
+
+Education
+BA Economics	Springfield University	2010 - 2014
+
+Skills
+SQL, Excel, Tableau, R

@@ -1,0 +1,23 @@
+Sam Sample
+sam@example.com • +1 555 0100 • Springfield, IL
+
+OBJECTIVE
+Retail operations manager moving into data analysis.
+
+RELEVANT EXPERIENCE
+Store Operations Manager — Acme Co (Jan 2016 – Aug 2024)
+- Tracked weekly stock levels in spreadsheets for a nine person team.
+- Cut shrinkage by a fifth after finding the cause in the data.
+
+PROJECTS
+Sales dashboard: built a dashboard in Excel and SQL to show daily sales by store.
+Open data volunteering tracker: cleaned a public data set and charted it in Tableau.
+
+CERTIFICATIONS
+Example Data Analytics Certificate, 2024
+
+EDUCATION
+Springfield Community College — AS Business Administration, 2012
+
+SKILLS
+Excel, SQL, Tableau, Inventory planning

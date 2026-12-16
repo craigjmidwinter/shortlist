@@ -1,0 +1,166 @@
+{
+ "entries": [
+  {
+   "host": "boards-api.greenhouse.io",
+   "source": "greenhouse",
+   "reason": "Greenhouse public job-board API endpoint the source calls",
+   "paths": [
+    "sources/greenhouse.py",
+    "tests/fixtures/sources/greenhouse.json",
+    "tasks/sources/greenhouse.md",
+    "README.md"
+   ],
+   "kind": "api-host"
+  },
+  {
+   "host": "developers.greenhouse.io",
+   "source": "greenhouse",
+   "reason": "Greenhouse terms and documentation page recorded in terms()",
+   "paths": [
+    "sources/greenhouse.py",
+    "tasks/sources/greenhouse.md"
+   ],
+   "kind": "api-host"
+  },
+  {
+   "host": "api.lever.co",
+   "source": "lever",
+   "reason": "Lever public postings API endpoint the source calls",
+   "paths": [
+    "sources/lever.py",
+    "tests/fixtures/sources/lever.json",
+    "tasks/sources/lever.md",
+    "README.md"
+   ],
+   "kind": "api-host"
+  },
+  {
+   "host": "github.com",
+   "source": "lever",
+   "reason": "Lever's published API documentation page, recorded in terms() (unverified, to be re-read)",
+   "paths": [
+    "sources/lever.py",
+    "tasks/sources/lever.md"
+   ],
+   "kind": "api-host"
+  },
+  {
+   "host": "schemas.openxmlformats.org",
+   "kind": "xml-namespace-id",
+   "source": "docx",
+   "reason": "XML namespace identifier required by the DOCX format; never fetched (test proves no connection)",
+   "paths": [
+    "core/extract.py",
+    "tools/make_fixtures.py"
+   ]
+  },
+  {
+   "host": "www.w3.org",
+   "kind": "xml-namespace-id",
+   "source": "svg",
+   "reason": "SVG xmlns identifier (also the namespace createElementNS needs to draw study-view diagrams); never fetched (test proves no connection)",
+   "paths": [
+    "web/coach.js",
+    "web/favicon.svg",
+    "web/mark.svg"
+   ]
+  },
+  {
+   "host": "chrome.app",
+   "kind": "macos-bundle-name",
+   "source": "render",
+   "reason": "'Google Chrome.app' macOS bundle path, not a host",
+   "paths": [
+    "core/render_resume.py"
+   ]
+  },
+  {
+   "host": "edge.app",
+   "kind": "macos-bundle-name",
+   "source": "render",
+   "reason": "'Microsoft Edge.app' macOS bundle path, not a host",
+   "paths": [
+    "core/render_resume.py"
+   ]
+  },
+  {
+   "host": "boards.greenhouse.io",
+   "kind": "api-host",
+   "source": "greenhouse",
+   "reason": "Greenhouse public board host recognised when the user pastes a posting URL",
+   "paths": [
+    "sources/greenhouse.py",
+    "tests/fixtures/sources/urls.json"
+   ]
+  },
+  {
+   "host": "job-boards.greenhouse.io",
+   "kind": "api-host",
+   "source": "greenhouse",
+   "reason": "Greenhouse public board host recognised when the user pastes a posting URL",
+   "paths": [
+    "sources/greenhouse.py"
+   ]
+  },
+  {
+   "host": "jobs.ashbyhq.com",
+   "kind": "api-host",
+   "source": "ashby",
+   "reason": "Ashby public job board host recognised when the user pastes a posting URL",
+   "paths": [
+    "sources/ashby.py",
+    "tests/fixtures/sources/urls.json",
+    "tasks/sources/ashby.md",
+    "README.md"
+   ]
+  },
+  {
+   "host": "api.ashbyhq.com",
+   "kind": "api-host",
+   "source": "ashby",
+   "reason": "Ashby public posting API endpoint the source calls",
+   "paths": [
+    "sources/ashby.py",
+    "tasks/sources/ashby.md",
+    "README.md"
+   ]
+  },
+  {
+   "host": "developers.ashbyhq.com",
+   "kind": "api-host",
+   "source": "ashby",
+   "reason": "Ashby API documentation page recorded in terms() (unverified, to be re-read)",
+   "paths": [
+    "sources/ashby.py",
+    "tasks/sources/ashby.md"
+   ]
+  },
+  {
+   "host": "www.linkedin.com",
+   "kind": "test-input",
+   "source": "paste-url",
+   "reason": "Test input proving a LinkedIn URL is refused with 'paste the text instead' and makes no request; never fetched",
+   "paths": [
+    "tests/fixtures/sources/urls.json"
+   ]
+  },
+  {
+   "host": "jobs.lever.co",
+   "kind": "api-host",
+   "source": "lever",
+   "reason": "Lever public job-page host recognised when the user pastes a posting URL",
+   "paths": [
+    "sources/lever.py",
+    "tests/fixtures/sources/urls.json"
+   ]
+  },
+  {
+   "host": "jobs.lever.co",
+   "kind": "commit-message",
+   "source": "lever",
+   "reason": "public provider host named in the message of the commit that allow-listed it; this commit only",
+   "commit": "9cdef9b2f32c0cd326421d291e9e21b95045b048",
+   "paths": []
+  }
+ ]
+}

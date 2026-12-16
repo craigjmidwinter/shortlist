@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>$title</title>
+<style>
+:root{$css_vars}
+@page{size:$page_size;margin:0.5in 0.55in}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#fff}
+body{color:#000;font:var(--size)/1.30 var(--font-body);font-variant-ligatures:none;font-feature-settings:"liga" 0,"clig" 0,"dlig" 0;text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased;orphans:2;widows:2}
+h1,h2,h3,p,ul,li,span,b{color:#000}
+h1{font:700 2.05em/1.1 var(--font-display);margin:0}
+.headline{margin:2pt 0 0;font-size:1.08em}
+.contact{margin:2pt 0 0;overflow-wrap:anywhere}
+h2{font:700 .84em/1.2 var(--font-display);letter-spacing:.09em;text-transform:uppercase;margin:calc(10pt * var(--k)) 0 4pt;padding:0 0 3pt;border-bottom:.6pt solid #000;break-after:avoid}
+section{margin:0}
+p{margin:0}
+.entry + .entry{margin-top:calc(6pt * var(--k))}
+header + section h2,aside + section h2,aside section:first-child h2{margin-top:calc(8pt * var(--k))}
+.org{font-weight:400;break-inside:avoid;break-after:avoid}
+h3{font:700 1em/1.30 var(--font-body);margin:0;break-inside:avoid;break-after:avoid}
+.prev{font-weight:400}
+ul{margin:2pt 0 0;padding:0 0 0 12pt;list-style:none}
+ul.rest{margin-top:1.5pt}
+li{break-inside:auto;orphans:2;widows:2}
+li + li{margin-top:1.5pt}
+li::before{content:"•";display:inline-block;width:9pt;margin-left:-9pt}
+.line + .line{margin-top:1.5pt}
+/* the font shorthand above resets ligatures, so they are switched off again on every text element */
+h1,h2,h3,p,li,span,b,div{font-variant-ligatures:none;font-feature-settings:"liga" 0,"clig" 0,"dlig" 0}
+</style></head>
+<body>
+<header><h1 data-source="contact.name">$name</h1>$headline</header>
+$main
+</body></html>

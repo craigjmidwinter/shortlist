@@ -1,0 +1,29 @@
+{
+ "jobs": [
+  {
+   "id": 2001,
+   "title": "Backend Engineer",
+   "company_name": "Northwind Example",
+   "absolute_url": "https://boards.example.com/northwindexample/jobs/2001",
+   "location": {
+    "name": "Remote, Canada"
+   },
+   "updated_at": "2026-12-01T10:00:00-05:00",
+   "content": "&lt;div class=&quot;content-intro&quot;&gt;&lt;p&gt;Northwind Example builds route planning tools for small delivery firms.&amp;nbsp;&lt;/p&gt;&lt;/div&gt;&lt;p&gt;&lt;strong&gt;What you will do&lt;/strong&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Build and run Python services behind our planning API.&lt;/li&gt;&lt;li&gt;Own the &lt;span style=&quot;font-weight: 400;&quot;&gt;release pipeline&lt;/span&gt; and on-call guide.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Requirements&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;5+ years of experience with Python&lt;/li&gt;&lt;li&gt;Experience with SQL and PostgreSQL&lt;/li&gt;&lt;li&gt;Experience running automated testing in CI&lt;/li&gt;&lt;li&gt;You say &amp;quot;no&amp;quot; to risky migrations and write down why&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;strong&gt;Nice to have&lt;/strong&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Experience with Kubernetes&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Read more on &lt;a href=&quot;https://northwind.example.com/careers&quot;&gt;our careers page&lt;/a&gt;.&lt;/p&gt;"
+  },
+  {
+   "id": 2002,
+   "title": "Account Executive",
+   "company_name": "Northwind Example",
+   "absolute_url": "https://boards.example.com/northwindexample/jobs/2002",
+   "location": {
+    "name": "Remote, Canada"
+   },
+   "updated_at": "2026-12-01T10:00:00-05:00",
+   "content": "&lt;p&gt;Sell route planning to delivery firms.&lt;/p&gt;&lt;h3&gt;Requirements&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;3+ years of experience in sales&lt;/li&gt;&lt;li&gt;Experience with a CRM&lt;/li&gt;&lt;/ul&gt;"
+  }
+ ],
+ "meta": {
+  "total": 2
+ }
+}

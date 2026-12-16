@@ -1,0 +1,24 @@
+Jordan Placeholder
+jordan@example.com
++1 555 0100
+Springfield
+
+PROFESSIONAL EXPERIENCE
+
+Staff Software Engineer
+Globex Example, Springfield
+March 2019 – Present
+- Led the move from a monolith to services.
+- Mentored six engineers.
+
+Software Engineer II
+Initech Example
+June 2015 – February 2019
+- Owned the billing export.
+
+EDUCATION
+Springfield Institute of Technology
+BS Computer Engineering, 2011 – 2015
+
+SKILLS
+Java, Kotlin, PostgreSQL, Kafka, AWS

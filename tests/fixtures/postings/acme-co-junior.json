@@ -1,0 +1,10 @@
+{
+ "id": "acme-co-junior",
+ "source": "fixture",
+ "company": "Acme Co",
+ "title": "Junior Frontend Developer",
+ "url": "",
+ "location": "Metropolis",
+ "description": "Acme Co is hiring a junior developer for its storefront. On site in Metropolis.\n\nRequirements:\n- Proficiency in JavaScript, TypeScript and React\n- CSS and HTML fundamentals\n- Experience with Figma handoffs\n",
+ "posted_at": "2026-12-01"
+}

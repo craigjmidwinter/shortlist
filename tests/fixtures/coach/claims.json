@@ -1,0 +1,6 @@
+{
+ "deny": [
+  {"id": "deny-sample-labs", "pattern": "Sample\\s+Labs", "near": ""}
+ ],
+ "claims": []
+}

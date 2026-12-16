@@ -1,0 +1,11 @@
+services:
+  app:
+    build: .
+    ports: ["127.0.0.1:${JOBKIT_PUBLISH_PORT:-8787}:8787"]
+    environment:
+      JOBKIT_HOST: "0.0.0.0"
+      JOBKIT_TOKEN: ${JOBKIT_TOKEN:?set JOBKIT_TOKEN in your environment}
+      JOBKIT_ALLOWED_HOSTS: "127.0.0.1:${JOBKIT_PUBLISH_PORT:-8787},localhost:${JOBKIT_PUBLISH_PORT:-8787}"
+    volumes: ["jobkit-data:/data"]
+volumes:
+  jobkit-data:

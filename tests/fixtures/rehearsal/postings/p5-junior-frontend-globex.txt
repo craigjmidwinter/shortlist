@@ -1,0 +1,12 @@
+JUNIOR FRONTEND DEVELOPER (Globex Example)
+
+WHO WE ARE
+Globex Example makes storefront tools.
+
+WHAT YOU'LL BRING
+· Proficiency in JavaScript, TypeScript and React
+· CSS and HTML fundamentals
+· Eye for design
+
+BONUS POINTS
+· Experience with Figma

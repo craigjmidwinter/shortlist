@@ -1,0 +1,40 @@
+Contact
+robin@example.com
+profile.example.com/in/robin-
+example (LinkedIn)
+Top Skills
+Python
+Distributed Systems
+Mentoring
+Languages
+English (Native or Bilingual)
+Certifications
+Example Cloud Practitioner
+Robin Example
+Senior Platform Engineer at Example Corp
+Springfield
+Summary
+Platform engineer who builds reliable internal tools and likes
+deleting code more than writing it.
+Experience
+Example Corp
+5 years 2 months
+Senior Platform Engineer
+October 2021 - Present (5 years 2 months)
+Springfield
+Built the deploy pipeline used by twelve teams and cut the
+median build time by forty percent.
+Page 1 of 2
+Platform Engineer
+January 2020 - September 2021 (1 year 9 months)
+Springfield
+Ran the build servers.
+Sample Labs
+Engineer
+June 2015 - December 2019 (4 years 7 months)
+Springfield
+Wrote the lab scheduling service.
+Education
+Springfield University
+Bachelor of Science, Computer Science · (2011 - 2015)
+Page 2 of 2

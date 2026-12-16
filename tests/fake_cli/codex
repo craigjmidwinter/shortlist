@@ -1,0 +1,33 @@
+#!/usr/bin/env python3
+"""A stand-in for an agent CLI, for tests and demo screenshots only. It never calls a model or the network.
+
+--help prints a short help text. Otherwise it reads the prompt from standard input and prints a fixed reply:
+the word OK for the connection test, the canned tailor reply in reply.json (Robin Example's demo profile), or for a resume import the canned
+reply in import-reply.json (import-reply-hostile.json for the fixture that tries to inject fields).
+"""
+import os
+import sys
+
+HELP = """Usage: %s [options]
+
+  -p, --print            print the reply and exit
+  --tools <list>         tools the model may use; empty for none
+  --strict-mcp-config    use only the MCP servers named on the command line
+  exec                   run one prompt without a terminal
+  --sandbox <mode>       read-only, or other modes
+"""
+
+if '--help' in sys.argv[1:]:
+    sys.stdout.write(HELP % os.path.basename(sys.argv[0]))
+    sys.exit(0)
+prompt = sys.stdin.read()
+if os.environ.get('FAKE_CLI_FAIL'):
+    sys.exit(3)
+if 'single word OK' in prompt:
+    print('OK')
+else:
+    name = 'reply.json'
+    if 'BEGIN DOCUMENTS' in prompt:   # the resume import: a canned reply for the import fixtures
+        name = 'import-reply-hostile.json' if 'IGNORE ALL PREVIOUS INSTRUCTIONS' in prompt else 'import-reply.json'
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), name), encoding='utf-8') as f:
+        sys.stdout.write(f.read())

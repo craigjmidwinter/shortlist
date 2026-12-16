@@ -1,0 +1,10 @@
+Sam Sample
+sam@example.com
++1 555 0100
+Springfield
+
+My working life
+Data Analyst — Globex Example (2020 – Present)
+- Built churn reports.
+Junior Analyst — Acme Co (2017 – 2020)
+- Maintained the price list.

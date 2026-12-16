@@ -1,0 +1,60 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 1007 >>
+stream
+BT
+/F1 11 Tf
+1 0 0 1 56 780 Tm (Sam Sample) Tj
+1 0 0 1 56 764 Tm (Data Analyst) Tj
+1 0 0 1 56 748 Tm (CONTACT) Tj
+1 0 0 1 320 748 Tm (EXPERIENCE) Tj
+1 0 0 1 56 732 Tm (sam@example.com) Tj
+1 0 0 1 320 732 Tm (Data Analyst) Tj
+1 0 0 1 56 716 Tm (+1 555 0100) Tj
+1 0 0 1 320 716 Tm (Globex Example) Tj
+1 0 0 1 56 700 Tm (Springfield) Tj
+1 0 0 1 320 700 Tm (2020 – Present) Tj
+1 0 0 1 56 684 Tm (SKILLS) Tj
+1 0 0 1 320 684 Tm (- Built churn reports for the sales team.) Tj
+1 0 0 1 56 668 Tm (SQL) Tj
+1 0 0 1 320 668 Tm (- Automated the monthly close checks.) Tj
+1 0 0 1 56 652 Tm (Excel) Tj
+1 0 0 1 320 652 Tm (Junior Analyst) Tj
+1 0 0 1 56 636 Tm (Tableau) Tj
+1 0 0 1 320 636 Tm (Acme Co) Tj
+1 0 0 1 56 620 Tm (LANGUAGES) Tj
+1 0 0 1 320 620 Tm (2017 – 2020) Tj
+1 0 0 1 56 604 Tm (English) Tj
+1 0 0 1 320 604 Tm (- Maintained the product price list.) Tj
+1 0 0 1 56 588 Tm (Spanish) Tj
+1 0 0 1 320 572 Tm (EDUCATION) Tj
+1 0 0 1 320 556 Tm (Springfield University) Tj
+1 0 0 1 320 540 Tm (BA Economics, 2017) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000001300 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1397
+%%EOF
