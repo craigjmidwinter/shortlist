@@ -141,7 +141,7 @@ class TrimOrder(unittest.TestCase):
 
     def test_one_shared_trim_order_for_tailor_fill_and_export(self):
         from core import fit
-        import server.app as app_src
+        from server import app as app_src
         self.assertIs(fit.trim_to_pages, tailor.trim_to_pages)
         self.assertIs(tailor.trim, tailor.trim_to_pages)
         src = Path(app_src.__file__).read_text('utf-8')

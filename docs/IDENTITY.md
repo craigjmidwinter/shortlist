@@ -2,8 +2,8 @@
 
 - Display name: **Shortlist**. It is the name in the README, the page title, help and error text, and the fetch
   User-Agent (`Shortlist/<version>`, set in `core/appinfo.py`).
-- Repository and package name stay `job-search-kit`, and so do internal identifiers (module names, the
-  `jobkit-*` meta names, header and storage keys, test names).
+- The public repository is `shortlist`. The package name stays `job-search-kit`, and so do internal identifiers
+  (module names, the `jobkit-*` meta names, header and storage keys, test names).
 - Settings are documented as `SHORTLIST_*`. The older `JOBKIT_*` names are read when the new one is unset.
 - A new install's data folder is `shortlist`; an existing `job-search-kit` folder is found and used, never moved.
 - Mark: `web/mark.svg`, a list with a tick, drawn with one stroke colour (`currentColor`) on a 24px grid.

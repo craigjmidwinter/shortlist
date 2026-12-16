@@ -161,6 +161,25 @@
    "reason": "public provider host named in the message of the commit that allow-listed it; this commit only",
    "commit": "9cdef9b2f32c0cd326421d291e9e21b95045b048",
    "paths": []
+  },
+  {
+   "host": "www.indeed.com",
+   "kind": "api-host",
+   "source": "indeed",
+   "reason": "public job board scraped by the indeed source",
+   "paths": [
+    "README.md",
+    "sources/scrapers.py",
+    "tests/fixtures/sources/indeed-results.html"
+   ]
+  },
+  {
+   "host": "server.app",
+   "kind": "python-module",
+   "reason": "Python module path in an import line of older commits, not a host",
+   "paths": [
+    "tests/kb_import_fixes_3_test.py"
+   ]
   }
  ]
 }
