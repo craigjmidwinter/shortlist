@@ -5,7 +5,7 @@
 Version 1 is a closed JSON object. All fields are required. The editor exports only this object.
 
 - `version` is integer 1. `layout` is single or two-column.
-- `body` and `display` select sans, system, serif or mono system stacks. `size` is 9–12 pt in tenths, `nameSize` is 16–30 whole points. `spacing` is compact, normal or roomy.
+- `body` and `display` select sans (Arimo), system (Inter), serif (Gelasio) or mono (Cousine): fonts carried in `templates/fonts/` with their licences and embedded in the document, so no installed font decides layout. `size` is 9–12 pt in tenths, `nameSize` is 16–30 whole points. `spacing` is compact, normal or roomy.
 - `ink` and `accent` are six-digit hex colours with at least 4.5 to 1 contrast on white. `rules`, `caps` and `markers` are booleans.
 - `order` is a permutation of summary, competencies, experience, projects, skills and education. `hidden` and `sidebar` are unique subsets. Keep at least one visible section. Each column follows the same order. Single column ignores sidebar assignments.
 - `image` is off, square or circle. The local picture stays separate. Accept a bounded PNG and crop it to a fixed square in the header.

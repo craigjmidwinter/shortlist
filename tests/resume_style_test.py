@@ -17,7 +17,7 @@ from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from core import render_resume as rr, resume_style as styles, tailor, resume_design
+from core import fonts, render_resume as rr, resume_style as styles, tailor, resume_design
 from server import app, resume_preview
 
 RGB = base64.b64encode(bytes([80, 140, 155]) * 160 * 160).decode()
@@ -55,7 +55,9 @@ class Styles(unittest.TestCase):
                 self.assertEqual('<aside>' in doc, s['layout'] == 'two-column')
                 self.assertNotIn('Empty idea', doc)
                 self.assertNotIn('@import', doc)
-                self.assertNotIn('url(', doc)
+                self.assertNotIn('url(', fonts.without_faces(doc))
+                self.assertEqual(fonts.families(doc), [f for f in fonts.FAMILIES
+                                                       if f in styles.FONTS[s['body']] + styles.FONTS[s['display']]])
 
     def test_closed_schema(self):
         for k, v in [('version', True), ('version', 2), ('css', 'color:red'), ('image', 'https://example.com'),

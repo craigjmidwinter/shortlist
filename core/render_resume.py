@@ -7,7 +7,7 @@ Templates live in templates/resume/<name>/{template.html,tokens.json}.
 import html, json, os, re, shutil, string, subprocess, sys, tempfile, zlib
 from pathlib import Path
 
-from . import appinfo, fact_guard
+from . import appinfo, fact_guard, fonts
 from . import profile as profile_mod
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -436,8 +436,8 @@ def _classic_html(blocks):
 
 
 def render_html(profile, template=DEFAULT_TEMPLATE, options=None):
-    """Return the resume as one HTML document (no external resources). An entry with no content is never
-    rendered (see left_out)."""
+    """Return the resume as one HTML document (no external resources: its fonts are embedded, see core/fonts.py).
+    An entry with no content is never rendered (see left_out)."""
     if not isinstance(profile, dict):
         raise RenderError('The profile is not a JSON object.')
     if options and 'style' in options:
@@ -473,8 +473,8 @@ def render_html(profile, template=DEFAULT_TEMPLATE, options=None):
         if head:
             headline = '<p class="headline" data-item="%s">%s</p>' % (_esc(head_id), _esc(head))
     tpl = string.Template((TEMPLATES / template / 'template.html').read_text('utf-8'))
-    return tpl.substitute(title=_esc(name or 'Resume'), css_vars=css_vars, page_size=size, page_width=width,
-                          page_height=height, name=_esc(name), headline=headline, main=main, rail=rail)
+    return fonts.embed(tpl.substitute(title=_esc(name or 'Resume'), css_vars=css_vars, page_size=size, page_width=width,
+                                      page_height=height, name=_esc(name), headline=headline, main=main, rail=rail))
 
 
 def find_browser():

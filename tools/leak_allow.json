@@ -180,6 +180,30 @@
    "paths": [
     "tests/kb_import_fixes_3_test.py"
    ]
+  },
+  {
+   "host": "github.com",
+   "kind": "font-licence",
+   "source": "fonts",
+   "reason": "upstream project address in the copyright line of a bundled font's licence, kept verbatim; never fetched",
+   "paths": [
+    "templates/fonts/arimo/OFL.txt",
+    "templates/fonts/cousine/OFL.txt",
+    "templates/fonts/gelasio/OFL.txt",
+    "templates/fonts/inter/OFL.txt"
+   ]
+  },
+  {
+   "host": "scripts.sil.org",
+   "kind": "font-licence",
+   "source": "fonts",
+   "reason": "SIL Open Font License address in a bundled font's licence text, kept verbatim; never fetched",
+   "paths": [
+    "templates/fonts/arimo/OFL.txt",
+    "templates/fonts/cousine/OFL.txt",
+    "templates/fonts/gelasio/OFL.txt",
+    "templates/fonts/inter/OFL.txt"
+   ]
   }
  ]
 }

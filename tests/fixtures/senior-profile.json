@@ -58,6 +58,31 @@
      "id": "role-1-b8",
      "text": "Introduced contract testing between services, which removed 60 percent of integration test runtime in CI.",
      "flagship": false
+    },
+    {
+     "id": "role-1-b9",
+     "text": "Ran the quarterly capacity review for the platform group, keeping peak headroom above 30 percent for two years.",
+     "flagship": false
+    },
+    {
+     "id": "role-1-b10",
+     "text": "Drafted the data retention standard with the security team and retired 400 TB of logs nobody read.",
+     "flagship": false
+    },
+    {
+     "id": "role-1-b11",
+     "text": "Chaired the engineering design forum, reviewing 60 proposals a year from teams across the company.",
+     "flagship": false
+    },
+    {
+     "id": "role-1-b12",
+     "text": "Set up the shared on-call dashboard that shows paging volume per team, which halved after-hours pages in a year.",
+     "flagship": false
+    },
+    {
+     "id": "role-1-b13",
+     "text": "Planned the move of 3 regional data centres into two cloud regions with a tested rollback for each step.",
+     "flagship": false
     }
    ],
    "previous_titles": [
@@ -106,6 +131,26 @@
      "id": "role-2-b7",
      "text": "Wrote the on-call handbook and runbooks for 25 critical services.",
      "flagship": false
+    },
+    {
+     "id": "role-2-b8",
+     "text": "Replaced the hand-built release scripts with a shared pipeline, cutting failed deployments by two thirds.",
+     "flagship": false
+    },
+    {
+     "id": "role-2-b9",
+     "text": "Set up the weekly reliability review where each team walked through its error budget and open actions.",
+     "flagship": false
+    },
+    {
+     "id": "role-2-b10",
+     "text": "Paired with the support group to turn the 20 most common tickets into self-service fixes in the product.",
+     "flagship": false
+    },
+    {
+     "id": "role-2-b11",
+     "text": "Gave the platform group a quarterly roadmap review with product leads, so priorities were agreed in one meeting.",
+     "flagship": false
     }
    ]
   },
@@ -146,6 +191,26 @@
      "id": "role-3-b6",
      "text": "Coached 5 engineers through their first on-call rotations.",
      "flagship": false
+    },
+    {
+     "id": "role-3-b7",
+     "text": "Cut the test suite runtime from 50 minutes to 14 by splitting it across 8 parallel workers.",
+     "flagship": false
+    },
+    {
+     "id": "role-3-b8",
+     "text": "Wrote the service template that 30 later services were started from, with health checks and logging built in.",
+     "flagship": false
+    },
+    {
+     "id": "role-3-b9",
+     "text": "Organised the monthly internal tech talks and gave 6 of them on the search and storage systems.",
+     "flagship": false
+    },
+    {
+     "id": "role-3-b10",
+     "text": "Moved nightly reports off the primary database onto a read replica, ending the 2 a.m. slowdowns.",
+     "flagship": false
     }
    ]
   },
@@ -181,6 +246,26 @@
      "id": "role-4-b5",
      "text": "Maintained the deployment scripts for 3 data centres.",
      "flagship": false
+    },
+    {
+     "id": "role-4-b6",
+     "text": "Rewrote the invoice export so finance could close each month two days sooner.",
+     "flagship": false
+    },
+    {
+     "id": "role-4-b7",
+     "text": "Moved the team's code from a shared drive into version control with reviewed pull requests.",
+     "flagship": false
+    },
+    {
+     "id": "role-4-b8",
+     "text": "Answered the escalation queue for the order system one week in four, with notes for each fix.",
+     "flagship": false
+    },
+    {
+     "id": "role-4-b9",
+     "text": "Documented the order system's message formats so two partner teams could integrate without meetings.",
+     "flagship": false
     }
    ]
   },
@@ -205,6 +290,21 @@
     {
      "id": "role-5-b3",
      "text": "Wrote the first automated backups for the customer database.",
+     "flagship": false
+    },
+    {
+     "id": "role-5-b4",
+     "text": "Kept the office build server running and documented how to restore it from scratch.",
+     "flagship": false
+    },
+    {
+     "id": "role-5-b5",
+     "text": "Turned a weekly spreadsheet report into an emailed summary that saved the sales team an afternoon.",
+     "flagship": false
+    },
+    {
+     "id": "role-5-b6",
+     "text": "Wrote the setup guide new developers followed on their first day.",
      "flagship": false
     }
    ]

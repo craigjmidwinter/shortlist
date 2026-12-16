@@ -124,19 +124,13 @@ class ExtractRehearsal(unittest.TestCase):
         self.assertEqual([e['school'] for e in d['education']], ['Springfield University'])
         self.assertGreaterEqual(len(score(d, TRUTH['twocol-interleaved'])), 1)  # known limit: not solved, only flagged
 
+    @unittest.skipUnless(extract.pdf_reader(), 'neither pypdf nor pdftotext (poppler) is installed, so no PDF can be read')
     def test_pdf_two_columns_written_row_by_row(self):
-        try:
-            import pypdf
-            from pypdf import PdfReader
-            import io
-            pg = PdfReader(io.BytesIO(rd('pdf-two-column-rows.pdf'))).pages[0]
-            pg.extract_text(extraction_mode='layout')
-        except (ImportError, TypeError):
-            self.skipTest('this pypdf has no layout extraction')
+        # with whichever reader this machine has: pypdf (layout mode) when installed, else pdftotext -layout
         d, u = self.report('pdf-two-column-rows.pdf')
-        self.assertEqual(score(d, TRUTH['pdf-two-column-rows']), [])
+        self.assertEqual(score(d, TRUTH['pdf-two-column-rows']), [], extract.pdf_reader())
         self.assertIn('Spanish', [x['text'] for x in u])
-        self.assertEqual(self.lost(extract._page_text(pg), d, u), [])
+        self.assertEqual(self.lost(extract.parse_pdf(rd('pdf-two-column-rows.pdf')), d, u), [])
 
     def test_pdf_falls_back_to_plain_text_when_layout_is_not_available(self):
         class Page:

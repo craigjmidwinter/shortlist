@@ -8,7 +8,7 @@ Templates live in templates/cover/<name>/template.html; type, colours and spacin
 import datetime, string
 from pathlib import Path
 
-from . import render_resume as rr
+from . import fonts, render_resume as rr
 from .render_resume import RenderError, _esc
 
 COVERS = rr.ROOT / 'templates' / 'cover'
@@ -69,7 +69,7 @@ def _recipient(posting, template):
 
 
 def render_cover_html(draft, profile, posting=None, template=rr.DEFAULT_TEMPLATE, options=None):
-    """Return the cover note as one HTML document (no external resources)."""
+    """Return the cover note as one HTML document (no external resources: its fonts are embedded, see core/fonts.py)."""
     if not isinstance(profile, dict):
         raise RenderError('The profile is not a JSON object.')
     if not (COVERS / template / 'template.html').is_file():
@@ -105,11 +105,11 @@ def render_cover_html(draft, profile, posting=None, template=rr.DEFAULT_TEMPLATE
     except (TypeError, ValueError):
         raise RenderError('The date must look like 2026-12-31.')
     tpl = string.Template((COVERS / template / 'template.html').read_text('utf-8'))
-    return tpl.substitute(title=_esc((name + ' Cover Note').strip()), css_vars=css_vars, page_size=size, page_width=width,
+    return fonts.embed(tpl.substitute(title=_esc((name + ' Cover Note').strip()), css_vars=css_vars, page_size=size, page_width=width,
                           page_height=height, name=_esc(name), headline=headline, contact=contact,
                           date=_esc('%d %s %d' % (day.day, day.strftime('%B'), day.year)),
                           recipient=_recipient(posting, template), salutation='Dear hiring team,',
-                          paragraphs=paras, signoff='Sincerely,')
+                          paragraphs=paras, signoff='Sincerely,'))
 
 
 def export_pdf(doc, out_path):

@@ -1,15 +1,21 @@
-"""Draft-profile extraction from a resume or a LinkedIn export. Standard library only (PDF needs pypdf).
+"""Draft-profile extraction from a resume or a LinkedIn export. Standard library only (PDF needs pypdf, or else the
+pdftotext program from poppler).
 
-Nothing here touches the disk or the network: every function takes bytes or text and returns a draft
-profile dict that passes profile.validate(). Failures raise ExtractError with one plain-English sentence.
+Nothing here touches the network, and the disk only for the private temporary copy pdftotext reads (when pypdf is
+not installed): every function takes bytes or text and returns a draft profile dict that passes
+profile.validate(). Failures raise ExtractError with one plain-English sentence.
 Heuristics are local and simple; the user reviews and edits the draft before anything is saved.
 """
 import csv
 import io
 import logging
 import re
+import shutil
+import subprocess
+import tempfile
 import xml.etree.ElementTree as ET
 import zipfile
+from pathlib import Path
 
 from . import profile as profile_mod
 
@@ -944,18 +950,64 @@ def _page_text(pg):
     return _decolumn(lay)
 
 
-def parse_pdf(data):
+def pdf_reader():
+    """'pypdf' when it can be imported, else 'pdftotext' (poppler) when that program is installed, else ''."""
     try:
-        import pypdf
+        import pypdf  # noqa: F401
+        return 'pypdf'
     except ImportError:
-        raise ExtractError('Reading PDF files needs the pypdf package. Install it with "pip install pypdf", '
-                           'or upload a .docx or .txt version instead.')
+        return 'pdftotext' if shutil.which('pdftotext') else ''
+
+
+PDF_PAGES = 40
+
+
+def _pdftotext_pages(data, layout):
+    """The text of each page (at most PDF_PAGES) as pdftotext reads it, run locally on a private temporary copy."""
+    with tempfile.TemporaryDirectory() as d:
+        src = str(Path(d) / 'in.pdf')
+        with open(src, 'wb') as f:
+            f.write(data)
+        argv = ['pdftotext', '-q', '-l', str(PDF_PAGES)] + (['-layout'] if layout else []) + ['-enc', 'UTF-8', src, '-']
+        try:
+            r = subprocess.run(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+        except (subprocess.SubprocessError, OSError):
+            raise ExtractError('That PDF could not be read; it may be damaged. Try another file or save it as PDF again.')
+    if r.returncode != 0:
+        # poppler's exit status 1 is "error opening a PDF file", which a password also gives (it says so on stderr)
+        if b'password' in (r.stderr or b'').lower() or r.returncode == 3:
+            raise ExtractError('That PDF is password-protected. Remove the password or upload another file.')
+        raise ExtractError('That PDF could not be read; it may be damaged. Try another file or save it as PDF again.')
+    return r.stdout.decode('utf-8', 'replace').split('\f')
+
+
+def _pdftotext(data):
+    """The same choice as _page_text, page by page: the layout text, column-split, unless it lost text."""
+    plain, lay = _pdftotext_pages(data, False), _pdftotext_pages(data, True)
+    out = []
+    for i, p in enumerate(plain):
+        lo = lay[i] if i < len(lay) else ''
+        out.append(p if len(re.sub(r'\s', '', lo)) < 0.9 * len(re.sub(r'\s', '', p)) else _decolumn(lo))
+    return '\n'.join(out)
+
+
+def parse_pdf(data):
+    tool = pdf_reader()
+    if not tool:
+        raise ExtractError('Reading PDF files needs the pypdf package or the pdftotext program (from poppler). Install one '
+                           'with "pip install pypdf", or upload a .docx or .txt version instead.')
+    if tool == 'pdftotext':
+        text = _pdftotext(data)
+        if not text.strip():
+            raise ExtractError('That PDF has no readable text (it may be a scan). Try a text-based PDF, a .docx, or a .txt.')
+        return text
+    import pypdf
     logging.getLogger('pypdf').setLevel(logging.CRITICAL)
     try:
         reader = pypdf.PdfReader(io.BytesIO(data))
         if reader.is_encrypted:
             raise ExtractError('That PDF is password-protected. Remove the password or upload another file.')
-        text = '\n'.join(_page_text(pg) for pg in reader.pages[:40])
+        text = '\n'.join(_page_text(pg) for pg in reader.pages[:PDF_PAGES])
     except ExtractError:
         raise
     except Exception:

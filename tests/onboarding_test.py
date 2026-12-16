@@ -2,7 +2,8 @@ try:   # test isolation first: no real data folder or setting reaches a test (te
     from tests import isolation  # noqa: F401
 except ImportError:
     import isolation  # noqa: F401
-import base64, copy, json, os, tempfile, threading, unittest, urllib.request, urllib.error, zipfile, io
+import base64, copy, json, os, shutil, sys, tempfile, threading, unittest, urllib.request, urllib.error, zipfile, io
+from unittest.mock import patch
 from pathlib import Path
 
 DATA = tempfile.mkdtemp()
@@ -12,11 +13,7 @@ from core import extract, profile as profile_mod
 from server import app
 
 FIX = Path(__file__).resolve().parent / 'fixtures' / 'onboarding'
-try:
-    import pypdf  # noqa: F401
-    HAVE_PDF = True
-except ImportError:
-    HAVE_PDF = False
+HAVE_PDF = bool(extract.pdf_reader())   # pypdf, or else the pdftotext program
 
 OK_FILES = ['resume.txt', 'resume.docx', 'linkedin-profile.txt', 'linkedin-export.zip']
 if HAVE_PDF:
@@ -126,11 +123,25 @@ class OnboardingTest(unittest.TestCase):
         with self.assertRaises(extract.ExtractError):
             extract.extract_files([('a.docx', buf.getvalue())])
 
-    @unittest.skipIf(HAVE_PDF, 'pypdf is installed')
-    def test_pdf_without_pypdf_says_how_to_install(self):
-        with self.assertRaises(extract.ExtractError) as c:
-            extract.extract_files([('resume.pdf', (FIX / 'resume.pdf').read_bytes())])
+    def test_pdf_without_a_reader_says_how_to_install(self):
+        # neither pypdf nor pdftotext, whatever this machine has: the message says what to install
+        with patch.dict(sys.modules, {'pypdf': None}), patch.object(extract.shutil, 'which', return_value=None):
+            self.assertEqual(extract.pdf_reader(), '')
+            with self.assertRaises(extract.ExtractError) as c:
+                extract.extract_files([('resume.pdf', (FIX / 'resume.pdf').read_bytes())])
         self.assertIn('pip install pypdf', str(c.exception))
+        self.assertIn('pdftotext', str(c.exception))
+
+    @unittest.skipUnless(shutil.which('pdftotext'), 'pdftotext (poppler) is not installed')
+    def test_pdf_reads_with_pdftotext_when_pypdf_is_missing(self):
+        with patch.dict(sys.modules, {'pypdf': None}):
+            self.assertEqual(extract.pdf_reader(), 'pdftotext')
+            d = extract.extract_files([('resume.pdf', (FIX / 'resume.pdf').read_bytes())])
+            self.assertEqual(d['contact']['email'], 'robin@example.com')
+            self.assertTrue(d['roles'])
+            with self.assertRaises(extract.ExtractError) as c:
+                extract.extract_files([('corrupt.pdf', (FIX / 'corrupt.pdf').read_bytes())])
+        self.assertTrue(str(c.exception).endswith('.'))
 
     def test_extract_writes_nothing_then_confirm_saves_exact_draft(self):
         code, draft = self.extract('resume.txt')

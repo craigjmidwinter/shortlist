@@ -4,7 +4,7 @@ except ImportError:
     import isolation  # noqa: F401
 import copy, html, json, os, re, tempfile, unittest
 from pathlib import Path
-from core import render_resume as rr
+from core import fonts, render_resume as rr
 
 FIX = Path(__file__).resolve().parent.parent / 'fixtures' / 'robin-profile.json'
 HEADINGS = {'Summary', 'Experience', 'Contact', 'Skills', 'Education', 'Core Competencies', 'Projects'}
@@ -113,7 +113,8 @@ class RenderTest(unittest.TestCase):
     def test_no_external_resources(self):
         for t in rr.templates():
             doc = rr.render_html(prof(), t)
-            self.assertNotRegex(doc, r'(?i)(src|href)\s*=|url\(|@import|https?:')
+            self.assertTrue(fonts.families(doc), t)                 # its fonts are carried inside it
+            self.assertNotRegex(fonts.without_faces(doc), r'(?i)(src|href)\s*=|url\(|@import|https?:|@font-face')
 
     def test_pdf_missing_browser_is_a_plain_error(self):
         old = os.environ.get('CHROME_BIN')
@@ -137,21 +138,28 @@ class RenderTest(unittest.TestCase):
 
     @unittest.skipUnless(rr.find_browser(), 'no Chrome or Edge on this machine')
     def test_long_profile_paginates_in_both_sizes(self):
-        try:
-            import pypdf
-        except ImportError:
-            self.skipTest('pypdf is not installed')
+        # pages and size from the file itself (standard library); the text as an ATS reads it (pdftotext, or pypdf),
+        # which fails rather than skips when neither is installed (ats_check.NoExtractor)
+        from core import ats_check
         long = json.loads((FIX.parent.parent / 'tests' / 'fixtures' / 'robin-long.json').read_text('utf-8'))
+        # compared without spaces and hyphens: a line that breaks after "one-" reads back as "onepage" (pdftotext
+        # joins a hyphenated line end)
+        bullets = [re.sub(r'[\s-]+', '', b['text']) for r in rr.renderable(long)['roles'] for b in r['bullets']]
+        self.assertGreaterEqual(len(bullets), 30)
         with tempfile.TemporaryDirectory() as d:
             for t in rr.templates():
                 for page, w in (('A4', 595), ('Letter', 612)):
                     out = rr.export_pdf(rr.render_html(long, t, {'page': page}), os.path.join(d, '%s-%s.pdf' % (t, page)))
-                    pdf = pypdf.PdfReader(out)
-                    self.assertGreaterEqual(len(pdf.pages), 2)
-                    self.assertEqual(round(float(pdf.pages[0].mediabox.width)), w)
-                    text = ' '.join(pg.extract_text() for pg in pdf.pages)
-                    self.assertIn('Support Engineer', text)
-                    self.assertEqual(text.count('original author'), 30)
+                    self.assertGreaterEqual(rr.page_count(out), 2)
+                    boxes = re.findall(rb'/MediaBox\s*\[\s*0 0 ([\d.]+) [\d.]+\s*\]', Path(out).read_bytes())
+                    self.assertTrue(boxes)
+                    self.assertEqual({round(float(b)) for b in boxes}, {w})
+                    text, _pages, _tool = ats_check.extract_text(out, layout=False)
+                    self.assertIn('Support Engineer', ' '.join(text.split()))
+                    text = re.sub(r'[\s-]+', '', text)
+                    # nothing is lost across the page break: every bullet of the long profile is in the text, once
+                    for bullet in bullets:
+                        self.assertEqual(text.count(bullet), 1, (t, page, bullet))
 
 
 if __name__ == '__main__':

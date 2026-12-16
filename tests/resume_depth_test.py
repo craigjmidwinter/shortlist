@@ -101,7 +101,8 @@ class FillTest(unittest.TestCase):
         self.assertNotIn('role-5-b3', [c for b in bullets(d) for c in b['cites']])
 
     def test_a_draft_over_the_limit_is_left_for_trim(self):
-        d = tailor.fill(thin(), PROFILE, 3)
+        d = tailor.fill(thin(), PROFILE, 5)
+        self.assertEqual(d.fill_stats['stop'], 'all_used')     # the premise: d already holds every item fill could add
         f = tailor.fill(d, PROFILE, 1)
         self.assertEqual(dict(f.to_dict(), fill_stats={}), dict(d.to_dict(), fill_stats={}))   # nothing placed
         self.assertEqual(f.fill_stats['added'], 0)

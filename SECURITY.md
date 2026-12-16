@@ -26,6 +26,10 @@ Every response carries its own policy with a fresh style nonce. The app page put
 `srcdoc` document, so it runs under the page's policy. No script runs in a preview frame, and any style without the
 nonce is refused.
 
+`font-src` is `data:` only. The resume and cover-note fonts ship in the repository (`templates/fonts/`, each with
+its licence) and are embedded in the printed document and its preview as `data:` URIs, so page count and fill do
+not depend on the fonts a machine has installed, and no font is ever fetched.
+
 `connect-src` is `'self'` on every response except the app page. Model providers are never called from the
 browser: the server calls the API or runs the command you set, so the browser needs no provider endpoint.
 

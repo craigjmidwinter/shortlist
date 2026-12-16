@@ -5,15 +5,12 @@ import re
 import struct
 import zlib
 
-from . import render_resume as rr
+from . import fonts, render_resume as rr
 
 SECTIONS = [s for s in rr.SECTIONS if s != 'contact']
-FONTS = {
-    'sans': 'Helvetica, Arial, "Liberation Sans", "Nimbus Sans", sans-serif',
-    'system': 'system-ui, sans-serif',
-    'serif': 'Georgia, "Liberation Serif", serif',
-    'mono': 'ui-monospace, "Liberation Mono", monospace',
-}
+# Each choice is a font carried in the repository and embedded in the document (core/fonts.py), so the page count and
+# fill are the same on every machine.
+FONTS = {'sans': fonts.SANS, 'system': fonts.SYSTEM, 'serif': fonts.SERIF, 'mono': fonts.MONO}
 PLAIN = dict(version=1, layout='single', body='sans', display='sans', size=10.2, nameSize=21,
              spacing='normal', ink='#000000', accent='#000000', rules=True, caps=True, markers=True,
              order=SECTIONS, hidden=[], sidebar=['skills', 'education'], image='off')
@@ -197,5 +194,6 @@ aside{margin-top:calc(8pt * var(--k))}
     if s == PRESETS['Folio']:
         base = base.replace('0.55in', '0.6in')
     base = base.replace('</style>', css + '</style>').replace('<header>', '<header>$photo')
-    return string.Template(base).substitute(title=rr._esc(name or 'Resume'), css_vars=variables, page_size=size,
-                                            name=rr._esc(name), photo=photo, headline=head, main=main)
+    return fonts.embed(string.Template(base).substitute(title=rr._esc(name or 'Resume'), css_vars=variables,
+                                                        page_size=size, name=rr._esc(name), photo=photo, headline=head,
+                                                        main=main))

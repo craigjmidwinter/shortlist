@@ -112,7 +112,9 @@ class CoverExportTest(unittest.TestCase):
                 self.assertTrue(res['ats']['ok'], res['ats'])
 
     def test_too_long_is_422_with_no_file(self):
-        self.save([{'text': 'I build reliable services in Python and care about the quiet work. ' * 4, 'cites': ['role-1']}] * 9)
+        # every claim is backed (Python by its skill, as in COVER), so the citation check passes and the length check runs
+        self.save([{'text': 'I build reliable services in Python and care about the quiet work. ' * 4,
+                    'cites': ['skill-python', 'role-1']}] * 9)
         st, res, _ = call(self.srv, self.path(), 'POST', {})
         self.assertEqual(st, 422)
         self.assertIn('too long for one page', res['error'])

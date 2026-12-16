@@ -242,13 +242,11 @@ class PageFitTest(unittest.TestCase):
     """The line estimate must never promise a page count the real render exceeds."""
 
     def _pages(self, d, p, template, page='A4'):
-        try:
-            import pypdf
-        except ImportError:
-            self.skipTest('pypdf is not installed, so PDF pages cannot be counted')
-        out = os.path.join(tempfile.mkdtemp(), 'fit.pdf')
-        render_resume.export_pdf(tailor.render(d, p, template, {'page': page}), out)
-        return len(pypdf.PdfReader(out).pages)
+        # counted from the file itself, as the export does (standard library, no pypdf needed)
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, 'fit.pdf')
+            render_resume.export_pdf(tailor.render(d, p, template, {'page': page}), out)
+            return render_resume.page_count(out)
 
     def test_estimate_is_not_optimistic(self):
         long = json.load(open(os.path.join(ROOT, 'tests', 'fixtures', 'robin-long.json'), encoding='utf-8'))

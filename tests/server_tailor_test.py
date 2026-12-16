@@ -3,14 +3,14 @@ try:   # test isolation first: no real data folder or setting reaches a test (te
     from tests import isolation  # noqa: F401
 except ImportError:
     import isolation  # noqa: F401
-import http.client, json, os, socket, sys, tempfile, threading, unittest, urllib.request, urllib.error
+import http.client, json, os, shutil, socket, sys, tempfile, threading, unittest, urllib.request, urllib.error
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from core import postings, render_resume
+from core import ats_check, postings, render_resume
 from server import app
 from sources.base import Posting
 
@@ -189,16 +189,14 @@ class ServerTailorTest(unittest.TestCase):
         self.assertTrue((self.data / 'out' / self.pid / 'Robin Example Resume.pdf').stat().st_size > 1000)
         st, pdf, h = call(self.srv, body['url'])
         self.assertTrue(pdf.startswith(b'%PDF'))
-        try:
-            import pypdf  # noqa: F401
-        except ImportError:
-            self.assertFalse(body['ats']['ran'])
-        else:
-            self.assertTrue(body['ats']['ran'])
-            self.assertEqual(body['ats']['warnings'], [], body['ats'])
-            self.assertTrue(any('name extracts first' in l for l in body['ats']['lines']))
+        # the ATS check reads the PDF back with pdftotext, the reader core/ats_check.py prefers, and finds nothing wrong
+        self.assertEqual(ats_check.extractor(), 'pdftotext')
+        self.assertTrue(body['ats']['ran'], body['ats'])
+        self.assertEqual(body['ats']['warnings'], [], body['ats'])
+        self.assertTrue(any('name extracts first' in l for l in body['ats']['lines']))
 
     @unittest.skipUnless(render_resume.find_browser(), 'No Chrome or Edge found (set CHROME_BIN); PDF export needs one.')
+    @unittest.skipUnless(shutil.which('pdftotext'), 'pdftotext (poppler) is not installed, so the ATS check cannot read the PDF back.')
     def test_export_tailored_and_untailored(self):
         self.set_provider()
         self.tailor()

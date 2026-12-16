@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tools'))
-from core import ats_check, fact_guard, profile as profile_mod, render_cover, render_resume as rr, tailor
+from core import ats_check, fact_guard, fonts, profile as profile_mod, render_cover, render_resume as rr, tailor
 import pdf_probe
 
 BROWSER = rr.find_browser()
@@ -165,10 +165,13 @@ class Style(unittest.TestCase):
         self.assertIn('/1.30 var(--font-body)', doc)
         self.assertRegex(doc, r'<div class="keep"><p class="org">[^<]+</p><h3>[^<]+</h3><ul><li')   # heading and title lead into the first bullet
 
-    def test_fonts_are_the_system_stack_and_nothing_is_fetched(self):
+    def test_fonts_are_embedded_and_nothing_is_fetched(self):
         doc = rr.render_html(full())
-        self.assertIn('--font-body:Helvetica, Arial,', doc)
-        self.assertNotRegex(doc, r'@font-face|@import|url\(|<link|<script|https?://')
+        self.assertIn('--font-body:"Arimo", sans-serif', doc)
+        self.assertEqual(fonts.families(doc), ['Arimo'])
+        self.assertEqual(doc.count('@font-face{font-family:"Arimo";'), 2)     # regular and bold, Latin only
+        self.assertIn('font-variant-ligatures:none', doc)
+        self.assertNotRegex(fonts.without_faces(doc), r'@font-face|@import|url\(|<link|<script|https?://')
 
 
 class Headline(unittest.TestCase):

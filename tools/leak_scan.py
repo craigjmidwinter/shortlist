@@ -43,7 +43,7 @@ def load_allow():
                 raise SystemExit('leak_allow.json: commit-message entry needs a full 40-char sha: ' + e['host'])
             COMMIT_ALLOW.add((e['commit'][:8], e['host'].lower()))
             continue
-        allow[e['host'].lower()] = set(e['paths'])
+        allow.setdefault(e['host'].lower(), set()).update(e['paths'])   # a host may have one entry per reason
     return allow
 
 ALLOW = load_allow()
