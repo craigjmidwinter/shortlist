@@ -1,10 +1,14 @@
 """First-real-user rehearsal: resumes in realistic layouts, a LinkedIn text, a Positions.csv with quoted commas,
 and messy postings ranked for two invented profiles. Fixtures: tests/fixtures/rehearsal/ (tools/make_rehearsal_fixtures.py)."""
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import base64, json, os, tempfile, threading, unittest, urllib.request
 from datetime import date
 
 DATA = tempfile.mkdtemp()
-os.environ['JOBKIT_DATA'] = DATA
+TEST_DATA_DIR = DATA   # tests/isolation.py points the data folder here for each test
 from http.server import ThreadingHTTPServer
 from core import extract, match, profile as profile_mod
 from server import app

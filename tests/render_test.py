@@ -1,3 +1,7 @@
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import copy, html, json, os, re, tempfile, unittest
 from pathlib import Path
 from core import render_resume as rr

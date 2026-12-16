@@ -1,5 +1,10 @@
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import json, os, unittest, urllib.request
 import unittest.mock
+from core import appinfo
 from sources import base
 from sources.base import SourceOff, Posting
 from sources.greenhouse import Greenhouse
@@ -85,7 +90,7 @@ class SourcesTest(unittest.TestCase):
         r = op.reqs[0]
         self.assertEqual(r.get_method(), 'GET')
         self.assertIsNone(r.data)
-        self.assertEqual(r.get_header('User-agent'), 'job-search-kit')
+        self.assertEqual(r.get_header('User-agent'), appinfo.user_agent())
         self.assertIsNone(r.get_header('Cookie'))
         self.assertIsNone(r.get_header('Authorization'))
         self.assertEqual(self.slept, [s.terms().rate_limit])

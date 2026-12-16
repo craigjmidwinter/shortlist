@@ -15,7 +15,7 @@ check whether the problem is still there.
 
 ## What to expect
 
-job-search-kit runs on your own computer and binds to the local machine by default. Reports about anything that
+Shortlist runs on your own computer and binds to the local machine by default. Reports about anything that
 lets another program or web page read your data folder, reach the local API without the token, or make the app
 run a command you did not set are especially welcome.
 

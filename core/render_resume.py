@@ -7,7 +7,7 @@ Templates live in templates/resume/<name>/{template.html,tokens.json}.
 import html, json, os, re, shutil, string, subprocess, sys, tempfile, zlib
 from pathlib import Path
 
-from . import fact_guard
+from . import appinfo, fact_guard
 from . import profile as profile_mod
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -495,17 +495,18 @@ def find_browser():
 
 
 def _sandbox_flags():
-    """['--no-sandbox'] only where the browser cannot sandbox: running as root on POSIX, or JOBKIT_BROWSER_NO_SANDBOX=1."""
+    """['--no-sandbox'] only where the browser cannot sandbox: running as root on POSIX, or SHORTLIST_BROWSER_NO_SANDBOX=1
+    (JOBKIT_BROWSER_NO_SANDBOX=1 still works)."""
     is_root = hasattr(os, 'geteuid') and os.geteuid() == 0
-    return ['--no-sandbox'] if is_root or os.environ.get('JOBKIT_BROWSER_NO_SANDBOX') == '1' else []
+    return ['--no-sandbox'] if is_root or appinfo.env('BROWSER_NO_SANDBOX') == '1' else []
 
 
 NO_SANDBOX_HINT = ('If the browser cannot use its sandbox here (a container, a locked-down system or an unprivileged '
-                   'user namespace), set JOBKIT_BROWSER_NO_SANDBOX=1 in the shell that starts the app and start it again.')
+                   'user namespace), set SHORTLIST_BROWSER_NO_SANDBOX=1 in the shell that starts the app and start it again.')
 
 
 def _failed_text(e):
-    """The export error for a browser run that failed. A sandbox failure names JOBKIT_BROWSER_NO_SANDBOX=1 first
+    """The export error for a browser run that failed. A sandbox failure names SHORTLIST_BROWSER_NO_SANDBOX=1 first
     (FIX-AUDIT2 #9); any other failure still names it, since a sandbox that cannot start often says nothing useful."""
     err = getattr(e, 'stderr', None) or b''
     err = err.decode('utf-8', 'replace') if isinstance(err, bytes) else str(err)

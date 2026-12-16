@@ -221,4 +221,4 @@ These are things the plan shows that the engine does not offer yet. The UI says 
 - **Role family** shows the engine's own labels, except that "ambiguous" is shown as "unclear".
 - **Applications, Modules and Mail** keep their earlier screens inside the new shell.
 - `tools/screenshots.py` needs a POSIX system and a Chrome set in `CHROME_BIN`. Where the system refuses Chrome's
-  sandbox, the kit's existing `JOBKIT_BROWSER_NO_SANDBOX=1` switch applies, as for PDF export.
+  sandbox, the kit's existing `SHORTLIST_BROWSER_NO_SANDBOX=1` switch applies, as for PDF export.

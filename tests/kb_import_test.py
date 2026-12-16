@@ -7,6 +7,10 @@
 - A role's title is never lost to the title-as-first-bullet shape, and trim never takes a role's last bullet.
 - Export never hands out a file over max_pages: it trims until within, or refuses with a message.
 """
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import json, math, os, re, stat, sys, tempfile, unittest
 from pathlib import Path
 from unittest import mock

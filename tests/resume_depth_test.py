@@ -5,6 +5,10 @@ help), a role it left out got one bullet back, skills and education were only th
 added the person's own items back when the page had room. tailor.fill() is the fix. Fixture: a synthetic senior
 profile (tests/fixtures/senior-profile.json, invented) and a short model reply (tests/fixtures/senior-reply.json).
 """
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import json, os, sys, tempfile, unittest
 from pathlib import Path
 from unittest import mock

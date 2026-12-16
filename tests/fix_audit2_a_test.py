@@ -11,6 +11,10 @@ Sample Labs, Springfield).
 5  A project named like a role's company is not also a project: the role keeps its lines.
 6  An education status line such as "(Incomplete)" is kept and printed.
 """
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import sys
 import unittest
 from pathlib import Path

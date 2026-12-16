@@ -1,4 +1,8 @@
 """Personal-quality requirement lines ('strong communication', 'team player') are listed apart: not matched, not missing, not scored."""
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import json
 import unittest
 from pathlib import Path

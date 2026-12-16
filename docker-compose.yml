@@ -1,11 +1,13 @@
 services:
   app:
     build: .
-    ports: ["127.0.0.1:${JOBKIT_PUBLISH_PORT:-8787}:8787"]
+    ports: ["127.0.0.1:${SHORTLIST_PUBLISH_PORT:-${JOBKIT_PUBLISH_PORT:-8787}}:8787"]
     environment:
-      JOBKIT_HOST: "0.0.0.0"
-      JOBKIT_TOKEN: ${JOBKIT_TOKEN:?set JOBKIT_TOKEN in your environment}
-      JOBKIT_ALLOWED_HOSTS: "127.0.0.1:${JOBKIT_PUBLISH_PORT:-8787},localhost:${JOBKIT_PUBLISH_PORT:-8787}"
+      SHORTLIST_HOST: "0.0.0.0"
+      # SHORTLIST_TOKEN from your environment; the older JOBKIT_TOKEN still works when it is unset.
+      SHORTLIST_TOKEN: ${SHORTLIST_TOKEN:-${JOBKIT_TOKEN:?set SHORTLIST_TOKEN in your environment}}
+      SHORTLIST_ALLOWED_HOSTS: "127.0.0.1:${SHORTLIST_PUBLISH_PORT:-${JOBKIT_PUBLISH_PORT:-8787}},localhost:${SHORTLIST_PUBLISH_PORT:-${JOBKIT_PUBLISH_PORT:-8787}}"
+    # The volume keeps its first name, so an existing install's data stays where it is.
     volumes: ["jobkit-data:/data"]
 volumes:
   jobkit-data:

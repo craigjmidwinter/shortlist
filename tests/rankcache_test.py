@@ -1,5 +1,9 @@
 """The ranked-list cache: GET /api/picks answers from ranked.json in the data folder and ranks only when what the
 ranking reads has changed. Offline; every posting is invented."""
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import contextlib, dataclasses, io, json, os, socket, stat, struct, sys, threading, time, unittest, urllib.request
 from pathlib import Path
 from unittest.mock import patch
@@ -188,7 +192,7 @@ class RankCacheTest(unittest.TestCase):
                 h._send(200, {'picks': []})      # must not raise
             self.assertTrue(h.close_connection)
         lines = err.getvalue().strip().split('\n')
-        self.assertEqual(lines, ['jobkit: the client closed the connection before the reply to /api/picks was sent'] * 2)
+        self.assertEqual(lines, ['Shortlist: the client closed the connection before the reply to /api/picks was sent'] * 2)
         self.assertNotIn('Traceback', err.getvalue())
         # a real socket that asks and hangs up at once; then the server still answers
         host, port = b.replace('http://', '').split(':')
@@ -245,7 +249,7 @@ class BackgroundFailure(unittest.TestCase):
         with patch.object(rankcache, 'save', side_effect=AssertionError('nothing is saved')), contextlib.redirect_stderr(err):
             rankcache._run('/no/such/folder', {'fingerprint': 'x'}, build)
         lines = err.getvalue().splitlines()
-        self.assertEqual(lines, ['job-search-kit: background ranking failed (ValueError: posting p7 has no text second line); the next list load tries again.'])
+        self.assertEqual(lines, ['Shortlist: background ranking failed (ValueError: posting p7 has no text second line); the next list load tries again.'])
 
 
 if __name__ == '__main__':

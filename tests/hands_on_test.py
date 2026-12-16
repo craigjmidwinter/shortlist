@@ -1,4 +1,8 @@
 """Offline shortlist and resume measurements for the hands-on round."""
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import json
 import os
 import re

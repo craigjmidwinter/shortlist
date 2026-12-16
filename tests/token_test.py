@@ -1,3 +1,7 @@
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import http.client, json, os, sys, threading, unittest, re
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -136,7 +140,7 @@ class BindTest(unittest.TestCase):
             rc, started, msg = self.run_main(host, None)
             self.assertEqual(rc, 1, host)
             self.assertFalse(started)
-            self.assertIn('JOBKIT_TOKEN', msg)
+            self.assertIn('SHORTLIST_TOKEN', msg)
 
     def test_loopback_without_token_starts(self):
         for host in ('127.0.0.1', '::1', 'localhost'):
@@ -158,8 +162,9 @@ class BindTest(unittest.TestCase):
     def test_container_files(self):
         root = Path(app.ROOT)
         compose = (root / 'docker-compose.yml').read_text('utf-8')
-        self.assertIn('JOBKIT_HOST: "0.0.0.0"', compose)
-        self.assertIn('${JOBKIT_TOKEN:?set JOBKIT_TOKEN in your environment}', compose)
+        self.assertIn('SHORTLIST_HOST: "0.0.0.0"', compose)
+        # SHORTLIST_TOKEN is required; the older JOBKIT_TOKEN still fills it when it is unset
+        self.assertIn('${SHORTLIST_TOKEN:-${JOBKIT_TOKEN:?set SHORTLIST_TOKEN in your environment}}', compose)
         self.assertIn('"127.0.0.1:', compose)
         df = (root / 'Dockerfile').read_text('utf-8')
         self.assertNotIn('0.0.0.0', df)

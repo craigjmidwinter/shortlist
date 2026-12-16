@@ -1,6 +1,6 @@
 # AGENTS.md
 
-job-search-kit: local-first job-search app (Python standard library server, plain web UI, no build step).
+Shortlist (repository `job-search-kit`): local-first job-search app (Python standard library server, plain web UI, no build step).
 
 - Run: `npm start` (port 8787). Test: `npm test`. Gates: `npm run gates`, `python3 tools/leak_scan.py control`.
 - Layout: `server/` API, `web/` UI, `sources/` job sources (one interface), `tasks/sources/` one task per source, `tools/` gate scanners, `laps/` per-lap builds and reports.

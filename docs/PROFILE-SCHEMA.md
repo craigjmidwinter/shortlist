@@ -1,7 +1,7 @@
 # Profile schema, version 1
 
-Your profile is one JSON file, `profile.json`, in the data folder (`JOBKIT_DATA`, default `data/`). Everything the
-app writes about you comes from it, and every draft cites items in it by `id`.
+Your profile is one JSON file, `profile.json`, in the data folder (`SHORTLIST_DATA`, or the per-user folder named
+in the README). Everything the app writes about you comes from it, and every draft cites items in it by `id`.
 
 Code: `core/profile.py`. Example: `fixtures/robin-profile.json` (invented).
 

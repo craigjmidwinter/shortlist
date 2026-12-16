@@ -1,4 +1,8 @@
 """Offline checks for the seven print designs, the Settings workflow and legacy data."""
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import json
 import os
 import sys

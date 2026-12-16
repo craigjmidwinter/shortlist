@@ -10,6 +10,10 @@ KB: heading levels, generic heading words, date shapes, bold run-in lines; no re
    budget fails closed; a pattern the matcher refuses is kept as literal text and listed with its reason.
 3. Markdown emphasis, paired or not, never reaches a bullet or the exported page.
 """
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import json, os, re, sys, tempfile, time, unittest
 from pathlib import Path
 from unittest import mock

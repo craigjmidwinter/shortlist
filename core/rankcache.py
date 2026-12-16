@@ -139,7 +139,7 @@ def _run(key, job, build):
             save(job['fingerprint'], rows)
     except Exception as e:   # the next request sees no fresh cache and starts again; say so in one line
         why = ' '.join(str(e).split())[:200]
-        sys.stderr.write('job-search-kit: background ranking failed (%s%s); the next list load tries again.\n'
+        sys.stderr.write('Shortlist: background ranking failed (%s%s); the next list load tries again.\n'
                          % (type(e).__name__, ': ' + why if why else ''))
         sys.stderr.flush()
 

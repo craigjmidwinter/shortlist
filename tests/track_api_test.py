@@ -1,3 +1,7 @@
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import json, os, tempfile, threading, unittest, urllib.request, urllib.error
 from http.server import ThreadingHTTPServer
 from pathlib import Path

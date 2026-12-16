@@ -2,7 +2,10 @@
 fetches anything. A module must ask before every path it uses and must refuse, and say why, when the answer is no."""
 from string import ascii_letters, digits, hexdigits
 
-AGENT = 'job-search-kit'
+from core import appinfo
+
+# The product token of appinfo.user_agent(). Matching is case-insensitive and ignores the /<version> part.
+AGENT = appinfo.NAME
 
 
 class RobotsRefused(Exception):

@@ -2,6 +2,10 @@
 a resume bullet citing it. Synthetic profile only (tests/fixtures/senior-profile.json, invented). The provider is
 never called for any of this, and nothing is fetched.
 """
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import json, os, socket, stat, sys, tempfile, unittest
 from pathlib import Path
 from unittest import mock

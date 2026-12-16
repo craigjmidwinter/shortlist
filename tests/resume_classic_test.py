@@ -2,6 +2,10 @@
 
 Tests that read a PDF's text back use pdftotext or pypdf, as an applicant-tracking system would, and FAIL (they do
 not skip) when neither is on the computer. Geometry, colour and fonts are read from the PDF by tools/pdf_probe.py."""
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import copy, json, re, sys, tempfile, unittest
 from pathlib import Path
 

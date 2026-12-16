@@ -1,5 +1,9 @@
 """The no-coupling gate keeps its word list as salted digests. No word it refuses is written in this test, in the
 tool or anywhere in the tree: the matching is proved with words made up while the test runs."""
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import re, secrets, subprocess, sys, unittest
 from pathlib import Path
 

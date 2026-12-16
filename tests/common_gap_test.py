@@ -1,4 +1,8 @@
 """Local fit and import round trips using invented records."""
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import base64
 import json
 import os

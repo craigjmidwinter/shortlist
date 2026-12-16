@@ -1,4 +1,8 @@
 """Static checks of the web UI files: what the page loads, the roles a screen reader relies on, and colours only from the tokens."""
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import re, unittest
 from pathlib import Path
 

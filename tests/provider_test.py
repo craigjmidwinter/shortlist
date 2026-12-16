@@ -1,8 +1,12 @@
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import json, os, socket, subprocess, sys, tempfile, time, unittest
 from unittest import mock
 
 DATA = tempfile.mkdtemp()
-os.environ['JOBKIT_DATA'] = DATA
+TEST_DATA_DIR = DATA   # tests/isolation.py points the data folder here for each test
 from core import provider
 from core.provider import (Provider, ProviderOff, ProviderConfigError, ProviderError,
                            CommandProvider, ApiProvider)
@@ -271,7 +275,7 @@ class AllowListTest(Base):
         self.only(None)
         msg = self.bad('my-wrapper.sh', 'x')
         self.assertIn('my-wrapper.sh', msg)
-        self.assertIn('JOBKIT_EXTRA_PROGRAMS', msg)
+        self.assertIn('SHORTLIST_EXTRA_PROGRAMS', msg)
         self.assertEqual(msg.count('. '), 0)
 
     def test_lookalike_refused(self):

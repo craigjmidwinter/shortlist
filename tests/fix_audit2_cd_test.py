@@ -8,6 +8,10 @@ D #19 a style nonce per response; connect-src is 'self' except the app page (tem
 D #20 the source task index: ashby shipped, linkedin not built by ruling
 and:  the general (profile) export folder can never be a posting's folder, even for a posting id of 'profile'
 """
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import json, os, re, subprocess, sys, tempfile, unittest
 from dataclasses import asdict
 from pathlib import Path
@@ -174,7 +178,7 @@ class SandboxError(DataDir):
     def fail(self, stderr):
         def run(cmd, **kw):
             raise subprocess.CalledProcessError(1, cmd, b'', stderr)
-        env = {k: v for k, v in os.environ.items() if k != 'JOBKIT_BROWSER_NO_SANDBOX'}
+        env = {k: v for k, v in os.environ.items() if k not in ('JOBKIT_BROWSER_NO_SANDBOX', 'SHORTLIST_BROWSER_NO_SANDBOX')}
         with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(os, 'geteuid', lambda: 1000, create=True), \
                 mock.patch.object(render_resume, 'find_browser', lambda: 'browser-x'), \
                 mock.patch.object(render_resume.subprocess, 'run', run):
@@ -185,11 +189,11 @@ class SandboxError(DataDir):
     def test_a_sandbox_failure_names_the_switch(self):
         text = self.fail(b'FATAL: No usable sandbox! Update your kernel or see ... for setting up the SUID sandbox.')
         self.assertTrue(text.startswith('The browser could not start its sandbox'))
-        self.assertIn('JOBKIT_BROWSER_NO_SANDBOX=1', text)
+        self.assertIn('SHORTLIST_BROWSER_NO_SANDBOX=1', text)
         self.assertNotIn('kernel', text)   # the browser's own output is never passed on
 
     def test_any_other_failure_still_names_it(self):
-        self.assertIn('JOBKIT_BROWSER_NO_SANDBOX=1', self.fail(b'something else'))
+        self.assertIn('SHORTLIST_BROWSER_NO_SANDBOX=1', self.fail(b'something else'))
 
     def test_the_export_503_names_it(self):
         (self.data / 'profile.json').write_text(PROFILE, 'utf-8')
@@ -200,16 +204,16 @@ class SandboxError(DataDir):
 
         def run(cmd, **kw):
             raise subprocess.CalledProcessError(1, cmd, b'', b'No usable sandbox!')
-        env = {k: v for k, v in os.environ.items() if k != 'JOBKIT_BROWSER_NO_SANDBOX'}
+        env = {k: v for k, v in os.environ.items() if k not in ('JOBKIT_BROWSER_NO_SANDBOX', 'SHORTLIST_BROWSER_NO_SANDBOX')}
         with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(os, 'geteuid', lambda: 1000, create=True), \
                 mock.patch.object(render_resume, 'find_browser', lambda: 'browser-x'), \
                 mock.patch.object(render_resume.subprocess, 'run', run):
             st, body, _ = call(srv, '/api/postings/%s/export-untailored' % pid, 'POST')
         self.assertEqual(st, 503, body)
-        self.assertIn('JOBKIT_BROWSER_NO_SANDBOX=1', body['error'])
+        self.assertIn('SHORTLIST_BROWSER_NO_SANDBOX=1', body['error'])
 
     def test_the_readme_names_it(self):
-        self.assertIn('JOBKIT_BROWSER_NO_SANDBOX=1 npm start', (ROOT / 'README.md').read_text('utf-8'))
+        self.assertIn('SHORTLIST_BROWSER_NO_SANDBOX=1 npm start', (ROOT / 'README.md').read_text('utf-8'))
 
 
 class PolicyPerResponse(DataDir):

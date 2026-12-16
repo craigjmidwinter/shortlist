@@ -1,8 +1,12 @@
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import json, os, subprocess, sys, tempfile, unittest
 from unittest import mock
 
 DATA = tempfile.mkdtemp()
-os.environ['JOBKIT_DATA'] = DATA
+TEST_DATA_DIR = DATA   # tests/isolation.py points the data folder here for each test
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import tailor, render_resume
 from core.provider import Completion, Provider, ProviderOff

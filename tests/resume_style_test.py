@@ -1,4 +1,8 @@
 """Offline template contract, gated preview, export and real print tests."""
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import base64
 import io
 import json

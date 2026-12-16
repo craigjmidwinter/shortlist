@@ -1,5 +1,9 @@
 """The opt-in resume import by the person's provider. The stand-in CLI in tests/fake_cli answers; no model is called.
 The reply is untrusted: only fields whose quoted span is in the upload, and whose value is that span, reach the draft."""
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import base64, io, json, os, sys, tempfile, threading, unittest, urllib.request, urllib.error, zipfile
 from http.server import ThreadingHTTPServer
 from pathlib import Path

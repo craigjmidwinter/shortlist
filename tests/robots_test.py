@@ -1,3 +1,7 @@
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import unittest
 from core import robots
 
@@ -7,7 +11,7 @@ Disallow: /jobs/search
 Allow: /jobs/view/
 Crawl-delay: 4
 
-User-agent: job-search-kit
+User-agent: Shortlist
 Disallow: /blocked/
 """
 ALL_OFF = "User-agent: *\nDisallow: /\n"
@@ -88,7 +92,7 @@ class RobotsTest(unittest.TestCase):
         text = """User-agent: a
 # shared rules
 
-User-agent: job-search-kit
+User-agent: Shortlist
 User-agent: b
 Disallow: /shared
 User-agent: c
@@ -99,10 +103,11 @@ Disallow: /others
         self.assertTrue(robots.allowed(text, "/others"))
 
     def test_exact_product_token(self):
-        for value in ("job-search-kit/1.0", "JOB-SEARCH-KIT/2", "job-search-kit extra/3", "job/1.0"):
+        for value in ("Shortlist/0.1.0", "shortlist/1.0", "SHORTLIST/2", "Shortlist extra/3", "Short/1.0",
+                      "job-search-kit/1.0"):
             with self.subTest(value=value):
                 text = f"User-Agent: {value}\nDisallow: /"
-                self.assertEqual(robots.allowed(text, "/jobs"), value == "job/1.0")
+                self.assertEqual(robots.allowed(text, "/jobs"), value in ("Short/1.0", "job-search-kit/1.0"))
 
     def test_other_agents_isolate_both_rule_directions(self):
         for value in ("AB12bot", "Examplebot/2.1", "Sample.XY_Bot", "Example-Sample*", "", "/1.0"):
@@ -149,7 +154,7 @@ Disallow: /search
 Disallow: /first
 User-agent: bot/1.0
 Disallow: /second
-User-agent: job-search-kit/1.0
+User-agent: Shortlist/1.0
 Disallow: /third
 """
         for agent, blocked in (("ab12bot", "/first"), ("bot", "/second"), (robots.AGENT, "/third")):
@@ -164,26 +169,26 @@ Disallow: /third
         self.assertTrue(robots.allowed(text, "/robots.txt"))
 
     def test_no_substring(self):
-        self.assertTrue(robots.allowed("User-agent: job\nDisallow: /", "/jobs"))
+        self.assertTrue(robots.allowed("User-agent: short\nDisallow: /", "/jobs"))
 
     def test_token_case(self):
-        self.assertFalse(robots.allowed("User-Agent: JOB-SEARCH-KIT\nDisallow: /", "/jobs"))
+        self.assertFalse(robots.allowed("User-Agent: SHORTLIST\nDisallow: /", "/jobs"))
 
     def test_merged_groups(self):
-        text = TEXT + "\nUser-agent: job-search-kit\nDisallow: /more"
+        text = TEXT + "\nUser-agent: Shortlist\nDisallow: /more"
         self.assertFalse(robots.allowed(text, "/blocked/x"))
         self.assertFalse(robots.allowed(text, "/more"))
 
     def test_wildcard_fallback(self):
-        self.assertFalse(robots.allowed(ALL_OFF + "User-agent: job\nAllow: /", "/jobs"))
+        self.assertFalse(robots.allowed(ALL_OFF + "User-agent: short\nAllow: /", "/jobs"))
 
     def test_shared_group(self):
-        text = "User-agent: job-search-kit\nUser-agent: other\nDisallow: /jobs"
+        text = "User-agent: Shortlist\nUser-agent: other\nDisallow: /jobs"
         self.assertFalse(robots.allowed(text, "/jobs"))
         self.assertFalse(robots.allowed(text, "/jobs", "other"))
 
     def test_extensions_keep_group(self):
-        text = "User-agent: job-search-kit\nSitemap: /map\nCrawl-delay: 7\nOther: x\nUser-agent: other\nDisallow: /"
+        text = "User-agent: Shortlist\nSitemap: /map\nCrawl-delay: 7\nOther: x\nUser-agent: other\nDisallow: /"
         self.assertFalse(robots.allowed(text, "/jobs"))
         self.assertEqual(robots.delay(text, "other"), 7)
 
@@ -206,6 +211,11 @@ Disallow: /third
         self.assertEqual(robots.status_rule(404), "allow-all")
         for status in (503, None):
             self.assertEqual(robots.status_rule(status), "disallow-all")
+
+    def test_agent_is_the_user_agent_product_token(self):
+        from core import appinfo
+        self.assertEqual(robots.AGENT, appinfo.user_agent().split('/')[0])
+        self.assertEqual(robots.AGENT, 'Shortlist')
 
     def test_selected_delay(self):
         self.assertEqual(robots.delay(TEXT + "Crawl-delay: 9"), 9)

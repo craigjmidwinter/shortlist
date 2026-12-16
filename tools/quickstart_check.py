@@ -79,7 +79,7 @@ def check(control):
             return 'no quickstart command found in README'
         cmd = cmds[-1]
         port = free_port()
-        env = dict(os.environ, JOBKIT_PORT=str(port), JOBKIT_DATA=str(tmp / 'data'))
+        env = dict(os.environ, SHORTLIST_PORT=str(port), SHORTLIST_DATA=str(tmp / 'data'))
         proc = subprocess.Popen(cmd, shell=True, cwd=clone, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         base = 'http://127.0.0.1:%d' % port
         end = time.time() + 30

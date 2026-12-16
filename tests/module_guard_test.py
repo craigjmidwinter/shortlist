@@ -1,5 +1,9 @@
 """Every public function of an optional module's code either starts with the guard or is on a named pure list.
 A new public function fails this test until someone puts it in one place or the other."""
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import ast
 import unittest
 from pathlib import Path

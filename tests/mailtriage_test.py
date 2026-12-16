@@ -1,4 +1,8 @@
 """Mail triage (offline): invented fixtures made at test time in a temp folder; no network, no real mail."""
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import builtins, contextlib, hashlib, io, json, logging, os, re, tempfile, unittest
 from pathlib import Path
 from unittest.mock import patch

@@ -830,11 +830,11 @@
       el('details', { id: 'provider-advanced', 'class': 'panel' }, [
         el('summary', { text: 'Advanced: type the command yourself, or use an API key' }),
         el('h3', { text: 'Command' }),
-        el('p', { 'class': 'muted', text: 'The command that runs on your machine, one argument per line. The prompt goes to its standard input and its standard output is the answer. It is run as a list, never through a shell. Only known LLM CLIs are accepted (claude, llm, ollama, gemini, codex, aichat, sgpt); to use your own wrapper script, start the app from a shell that has JOBKIT_EXTRA_PROGRAMS set to the interpreter or script path (this page cannot change that list). Commands with tool, edit or approve flags are refused. Example for a CLI with a print mode and tools disabled: your-cli, --print, --tools=, --strict-mcp-config. To disable tools you can instead leave an empty line after --tools; empty lines are kept as empty arguments, and only the last line break is ignored. Posting text is untrusted input to that CLI and may try to instruct it.' }),
+        el('p', { 'class': 'muted', text: 'The command that runs on your machine, one argument per line. The prompt goes to its standard input and its standard output is the answer. It is run as a list, never through a shell. Only known LLM CLIs are accepted (claude, llm, ollama, gemini, codex, aichat, sgpt); to use your own wrapper script, start the app from a shell that has SHORTLIST_EXTRA_PROGRAMS set to the interpreter or script path (this page cannot change that list). Commands with tool, edit or approve flags are refused. Example for a CLI with a print mode and tools disabled: your-cli, --print, --tools=, --strict-mcp-config. To disable tools you can instead leave an empty line after --tools; empty lines are kept as empty arguments, and only the last line break is ignored. Posting text is untrusted input to that CLI and may try to instruct it.' }),
         el('label', { 'class': 'field' }, [el('span', { text: 'Command, one argument per line' }), cmd]),
         el('p', {}, [saveBtn]),
         el('h3', { text: 'API' }),
-        el('p', { 'class': 'muted', text: 'To use an API instead, set ANTHROPIC_API_KEY (or OPENAI_API_KEY) plus JOBKIT_PROVIDER_BASE_URL and JOBKIT_PROVIDER_MODEL in the environment before starting the app. Keys are never typed or stored here.' })
+        el('p', { 'class': 'muted', text: 'To use an API instead, set ANTHROPIC_API_KEY (or OPENAI_API_KEY) plus SHORTLIST_PROVIDER_BASE_URL and SHORTLIST_PROVIDER_MODEL in the environment before starting the app. Keys are never typed or stored here.' })
       ])
     );
     paint();

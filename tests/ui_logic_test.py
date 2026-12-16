@@ -1,5 +1,9 @@
 """Runs the page's pure logic tests (tests/js/lib.test.js) with node. Skipped where node is not installed:
 the page needs no node, only these tests do."""
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import shutil, subprocess, unittest
 from pathlib import Path
 

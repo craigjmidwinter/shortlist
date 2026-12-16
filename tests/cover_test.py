@@ -1,4 +1,8 @@
 """Cover note: HTML, one-page fit, file name, and the export route, offline."""
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import json, os, re, sys, tempfile, unittest, urllib.parse
 from pathlib import Path
 from unittest.mock import patch

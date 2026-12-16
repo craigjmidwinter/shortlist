@@ -1,4 +1,8 @@
 """Tailor, draft, export and provider routes, offline: a fake command provider (python -c) and Robin fixtures."""
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import http.client, json, os, socket, sys, tempfile, threading, unittest, urllib.request, urllib.error
 from http.server import ThreadingHTTPServer
 from pathlib import Path

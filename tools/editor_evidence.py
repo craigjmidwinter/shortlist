@@ -105,7 +105,7 @@ def run(out, browser):
     out.mkdir(parents=True, exist_ok=True, mode=0o700)
     with tempfile.TemporaryDirectory(dir=out.resolve()) as tmp:
         os.environ['TMPDIR'] = tmp
-        os.environ['JOBKIT_DATA'] = str(Path(tmp) / 'data')
+        os.environ['SHORTLIST_DATA'] = str(Path(tmp) / 'data')
         data = paths.data_dir()
         data.mkdir(mode=0o700)
         port = screenshots.free_port()

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""job-search-kit server (lap 1): standard library only. Serves web/ and a tiny JSON API."""
+"""Shortlist server (lap 1): standard library only. Serves web/ and a tiny JSON API."""
 from dataclasses import asdict
 import base64, binascii, email.parser, email.policy, hmac, json, os, re, secrets, shutil, sys, tempfile, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -9,14 +9,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from core import profile as profile_mod, paths, extract, postings, match, picks, tailor as tailor_mod, provider as provider_mod
 from core import ats_check, render_cover, render_resume, track, fit, fitq, interviews, modules, mailtriage
 from core import bullet_bank, review_lists, workmode, rolefamily, import_model, fact_guard, rankcache, kb_import
-from core import resume_design, resume_style, import_history, coach
+from core import resume_design, resume_style, import_history, coach, appinfo
 from server import harness, resume_preview
 
 ROOT = Path(__file__).resolve().parent.parent
-PORT = int(os.environ.get('JOBKIT_PORT', '8787'))
-HOST = os.environ.get('JOBKIT_HOST', '127.0.0.1')
-# Per-start token for the local API: JOBKIT_TOKEN when set, else random. Never logged or printed.
-TOKEN = os.environ.get('JOBKIT_TOKEN') or secrets.token_urlsafe(32)
+PORT = int(appinfo.env('PORT', '8787'))
+HOST = appinfo.env('HOST', '127.0.0.1')
+# Per-start token for the local API: SHORTLIST_TOKEN (or JOBKIT_TOKEN) when set, else random. Never logged or printed.
+TOKEN = appinfo.env('TOKEN') or secrets.token_urlsafe(32)
 TOKEN_HEADER = 'X-Jobkit-Token'
 TOKEN_META = b'<meta name="jobkit-token" content="">'
 LOOPBACK_HOSTS = ('127.0.0.1', '::1', 'localhost')
@@ -53,10 +53,11 @@ def is_non_loopback(host):
 
 
 def allowed_hosts(port):
-    """Host header values this server answers: loopback names with its port, plus JOBKIT_ALLOWED_HOSTS.
+    """Host header values this server answers: loopback names with its port, plus SHORTLIST_ALLOWED_HOSTS
+    (or JOBKIT_ALLOWED_HOSTS).
     An extra entry without a port gets the server port; an entry with a port (name:port) is used as written."""
     ok = {'%s:%d' % (n, port) for n in LOCAL_NAMES}
-    for h in (os.environ.get('JOBKIT_ALLOWED_HOSTS') or '').split(','):
+    for h in (appinfo.env('ALLOWED_HOSTS') or '').split(','):
         h = h.strip().lower()
         if not h:
             continue
@@ -299,7 +300,7 @@ def _ats(prof, pdf, posting_text, kind='resume', order_of=None, order=None):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = 'job-search-kit'
+    server_version = appinfo.NAME
     timeout = READ_TIMEOUT
 
     def _refuse(self, code, body):
@@ -364,7 +365,7 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
         except (ConnectionResetError, BrokenPipeError):
             # the browser went away before the reply was written: one line, no traceback, keep serving
-            sys.stderr.write('jobkit: the client closed the connection before the reply to %s was sent\n' % self.path.split('?')[0])
+            sys.stderr.write('Shortlist: the client closed the connection before the reply to %s was sent\n' % self.path.split('?')[0])
             self.close_connection = True
 
     def do_GET(self):
@@ -372,7 +373,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         path = self.path.split('?')[0]
         if path == '/api/health':
-            return self._send(200, {'ok': True, 'profile': profile_mod.exists()})
+            # old_data_folder: the folder from before the rename is in use (no path here: this route needs no token)
+            return self._send(200, {'ok': True, 'profile': profile_mod.exists(), 'old_data_folder': bool(paths.data_dir_note())})
         if path == '/api/profile':
             if not profile_mod.exists():
                 return self._send(404, {'error': 'no profile yet'})
@@ -1397,14 +1399,17 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 def main():
-    if is_non_loopback(HOST) and not os.environ.get('JOBKIT_TOKEN'):
-        print('Refusing to start: JOBKIT_HOST is not a loopback address, so set JOBKIT_TOKEN to a long random secret first.', file=sys.stderr)
+    if is_non_loopback(HOST) and not appinfo.env('TOKEN'):
+        print('Refusing to start: SHORTLIST_HOST is not a loopback address, so set SHORTLIST_TOKEN to a long random secret first.', file=sys.stderr)
         return 1
     data = paths.data_dir()
     data.mkdir(parents=True, exist_ok=True, mode=0o700)   # a new folder is private to this user
     srv = ThreadingHTTPServer((HOST, PORT), Handler)
     srv.non_loopback = is_non_loopback(HOST)
-    print('job-search-kit listening on http://%s:%d (data: %s)' % (HOST, PORT, data), flush=True)
+    print('Shortlist listening on http://%s:%d (data: %s)' % (HOST, PORT, data), flush=True)
+    note = paths.data_dir_note()
+    if note:
+        print(note, flush=True)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

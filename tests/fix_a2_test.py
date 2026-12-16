@@ -10,6 +10,10 @@ Sample Labs, Springfield).
 3 The ats_gate mixes-skill check counts a skill only outside the bullet's own text.
 4 The gate checks the fitted profile: a bullet the fit took off is never 'missing'.
 """
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import sys
 import unittest
 from pathlib import Path

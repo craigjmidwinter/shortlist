@@ -8,6 +8,10 @@ untrimmed draft is about a page over max_pages 2).
     built: over max_pages it trims further and returns a PDF within max_pages, never 422.
 No `**` reaches the exported text. The tailor runs through the fake command adapter: no model is called.
 """
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import json, math, os, re, sys, tempfile, unittest
 from pathlib import Path
 from unittest import mock

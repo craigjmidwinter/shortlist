@@ -1,3 +1,7 @@
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import io
 import os
 import sys
@@ -65,7 +69,7 @@ class ScrapersTest(unittest.TestCase):
         self.assertFalse(self.calls)
 
     def test_pages_and_pacing(self):
-        self.rules += b'User-agent: job-search-kit\nCrawl-delay: 8\nAllow: /'
+        self.rules += b'User-agent: Shortlist\nCrawl-delay: 8\nAllow: /'
         site, url, date = 'indeed', '/viewjob?jk=abc123', '1 day ago'
         self.enable(site)
         self.calls.clear()
@@ -93,13 +97,13 @@ class ScrapersTest(unittest.TestCase):
     def test_robots(self):
         for site, root in scrapers.SITES.items():
             self.enable(site)
-            for self.rules in (404, 503, b'\xff', b'', b'unreadable', ALLOW + b'User-agent: job-search-kit\nDisallow: /jobs'):
+            for self.rules in (404, 503, b'\xff', b'', b'unreadable', ALLOW + b'User-agent: Shortlist\nDisallow: /jobs'):
                 self.calls.clear()
                 items, err = self.run_site(site)
                 self.assertFalse(items)
                 self.assertIn('does not allow' if isinstance(self.rules, bytes) and b'Disallow' in self.rules else 'no robots.txt', err)
                 self.assertEqual([c[0] for c in self.calls], [root + '/robots.txt'])
-            self.rules = ALLOW + b'User-agent: job-search-kit\nDisallow: /viewjob'
+            self.rules = ALLOW + b'User-agent: Shortlist\nDisallow: /viewjob'
             self.calls.clear()
             self.assertIn('does not allow', self.run_site(site)[1])
             self.assertEqual(len(self.calls), 2)

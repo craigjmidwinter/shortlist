@@ -101,7 +101,7 @@ def free_port():
 
 def seed(data):
     """Write Robin's profile and the demo postings into the data folder, using the app's own store code."""
-    os.environ['JOBKIT_DATA'] = str(data)
+    os.environ['SHORTLIST_DATA'] = str(data)
     from core import postings
     from sources.base import Posting
     shutil.copy(ROOT / 'fixtures' / 'robin-profile.json', data / 'profile.json')
@@ -274,10 +274,13 @@ class Browser:
 
 
 def start_app(data, port, cli_dir):
-    env = dict(os.environ, JOBKIT_DATA=str(data), JOBKIT_PORT=str(port), JOBKIT_HOST='127.0.0.1',
+    env = dict(os.environ, SHORTLIST_DATA=str(data), SHORTLIST_PORT=str(port), SHORTLIST_HOST='127.0.0.1',
                PATH=os.pathsep.join([str(cli_dir), os.path.dirname(sys.executable), '/usr/bin', '/bin']))
-    for k in ('JOBKIT_TOKEN', 'JOBKIT_ALLOWED_HOSTS', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'JOBKIT_PROVIDER_BASE_URL', 'JOBKIT_PROVIDER_MODEL', 'JOBKIT_EXTRA_PROGRAMS'):
+    for k in ('ANTHROPIC_API_KEY', 'OPENAI_API_KEY'):
         env.pop(k, None)
+    for k in ('TOKEN', 'ALLOWED_HOSTS', 'PROVIDER_BASE_URL', 'PROVIDER_MODEL', 'EXTRA_PROGRAMS'):
+        env.pop('SHORTLIST_' + k, None)
+        env.pop('JOBKIT_' + k, None)   # the older names are still read
     proc = subprocess.Popen([sys.executable, str(ROOT / 'server' / 'app.py')], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=str(ROOT))
     end = time.time() + 30
     while time.time() < end:
@@ -390,7 +393,7 @@ def resume_pictures(br, out, tmp):
 
 def run(out, browser_path):
     from core import render_resume
-    tmp = Path(tempfile.mkdtemp(prefix='jobkit-shots-'))
+    tmp = Path(tempfile.mkdtemp(prefix='shortlist-shots-'))
     app = br = None
     try:
         data = tmp / 'data'

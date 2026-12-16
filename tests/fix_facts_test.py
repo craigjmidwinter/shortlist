@@ -2,6 +2,10 @@
 or unwritten line reach a resume: the page fill's education, the general profile editor, the answer edit route,
 and the fit check's "yes". Synthetic profiles only (invented); the provider is a stand-in command under tests/.
 """
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import json, os, sys, tempfile, unittest
 from pathlib import Path
 from unittest import mock

@@ -7,6 +7,10 @@
 3. Deny patterns from claims.json run in a linear-time matcher (round 2: core/safe_regex.py), so a hostile
    pattern such as (a+)+$ is harmless; one the matcher refuses is literal text, listed, never dropped.
 """
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import json, sys, time, unittest
 from pathlib import Path
 

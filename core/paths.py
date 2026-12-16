@@ -1,36 +1,63 @@
-"""The one place that resolves the user data folder (JOBKIT_DATA)."""
+"""The one place that resolves the user data folder (SHORTLIST_DATA, or the older JOBKIT_DATA)."""
 import hashlib
 import os
 import re
 import sys
 from pathlib import Path
 
+from core import appinfo
+
 ROOT = Path(__file__).resolve().parent.parent
-APP = 'job-search-kit'
+APP = 'shortlist'
+# The folder name before the app was called Shortlist. When it is the only one there, it is used as it is: it is
+# never moved or renamed.
+LEGACY_APP = 'job-search-kit'
 
 
-def user_data_dir():
-    """The per-user default, outside the checkout: %LOCALAPPDATA%\\job-search-kit on Windows,
-    ~/Library/Application Support/job-search-kit on macOS, else $XDG_DATA_HOME/job-search-kit
-    (~/.local/share/job-search-kit)."""
+def _user_base():
+    """The per-user parent folder: %LOCALAPPDATA% on Windows, ~/Library/Application Support on macOS, else
+    $XDG_DATA_HOME (~/.local/share)."""
     home = Path.home()
     if os.name == 'nt':
         base = os.environ.get('LOCALAPPDATA') or os.environ.get('APPDATA')
-        return Path(base) / APP if base else home / 'AppData' / 'Local' / APP
+        return Path(base) if base else home / 'AppData' / 'Local'
     if sys.platform == 'darwin':
-        return home / 'Library' / 'Application Support' / APP
+        return home / 'Library' / 'Application Support'
     xdg = os.environ.get('XDG_DATA_HOME')
-    return (Path(xdg) if xdg and os.path.isabs(xdg) else home / '.local' / 'share') / APP
+    return Path(xdg) if xdg and os.path.isabs(xdg) else home / '.local' / 'share'
+
+
+def user_data_dir():
+    """The per-user default, outside the checkout: <base>/shortlist. An install from before the rename has
+    <base>/job-search-kit; when that folder exists and <base>/shortlist does not, the old folder is used."""
+    base = _user_base()
+    new, old = base / APP, base / LEGACY_APP
+    if not new.exists() and old.is_dir():
+        return old
+    return new
 
 
 def data_dir():
-    """Return the data folder, read at call time: JOBKIT_DATA if set; else <repo>/data when that folder already
-    exists (a setup from before the per-user default keeps working); else the per-user folder."""
-    env = os.environ.get('JOBKIT_DATA')
+    """Return the data folder, read at call time: SHORTLIST_DATA (or JOBKIT_DATA) if set; else <repo>/data when that
+    folder already exists (a setup from before the per-user default keeps working); else the per-user folder."""
+    env = appinfo.env('DATA')
     if env:
         return Path(env)
     old = ROOT / 'data'
     return old if old.is_dir() else user_data_dir()
+
+
+def data_dir_note():
+    """One sentence when the data folder in use is the one from before the rename, else ''. Shown at start and on
+    the "Is it working?" page. Nothing is moved."""
+    if appinfo.env('DATA'):
+        return ''
+    used = data_dir()
+    if used.name == LEGACY_APP and used.parent == _user_base():
+        return ('Using the data folder from before the app was called Shortlist: %s. It keeps working as it is and '
+                'is never moved. To use the new name, stop the app and rename the folder to %s yourself.'
+                % (used, APP))
+    return ''
 
 
 def profile_path():

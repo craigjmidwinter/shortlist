@@ -70,7 +70,11 @@
       el('h2', { text: 'Postings fetched per source' }), perSource,
       el('h2', { text: 'Picks per week' }), perWeek);
 
-    fetch('/api/health').then(function (r) { return r.json(); }).then(function (h) { if (!gone) cApp(h && h.ok === true, h && h.ok ? 'The app answers on this computer.' : 'The app did not answer its health check.'); },
+    fetch('/api/health').then(function (r) { return r.json(); }).then(function (h) {
+      if (gone) return;
+      cApp(h && h.ok === true, h && h.ok ? 'The app answers on this computer.' : 'The app did not answer its health check.');
+      if (h && h.old_data_folder) check('data-folder', 'Your data folder')(null, 'Shortlist is using your data folder from before it was called Shortlist (named job-search-kit). It keeps working as it is and is never moved; the app prints its full path when it starts.');
+    },
       function () { if (!gone) cApp(false, 'The app cannot be reached. Check that it is still running.'); });
     const p = state.profile, probs = L.profileProblems(p), lost = JK.unplaced().length;
     const bullets = (p.roles || []).reduce(function (n, r) { return n + (r.bullets || []).length; }, 0);

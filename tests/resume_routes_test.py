@@ -1,6 +1,10 @@
 """The draft and export routes after the resume changes: the layout on offer, what is not on the page, the
 headline chosen by id, the page count, and the reading-order check that fails loudly when it cannot run.
 Offline: the provider is a python one-liner with a canned reply, as in server_tailor_test."""
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import io, json, sys, unittest, zipfile
 from pathlib import Path
 from unittest.mock import patch

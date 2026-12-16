@@ -42,7 +42,7 @@ def run(root, require_daemon=True):
     try:
         subprocess.run(['git', 'clone', '-q', str(root), tmp + '/c'], check=True)
         token = secrets.token_urlsafe(32)
-        env = dict(os.environ, JOBKIT_PUBLISH_PORT=str(port), COMPOSE_PROJECT_NAME=proj, JOBKIT_TOKEN=token)
+        env = dict(os.environ, SHORTLIST_PUBLISH_PORT=str(port), COMPOSE_PROJECT_NAME=proj, SHORTLIST_TOKEN=token)
         cmd = cmds[0].split() + ['-d'] if '-d' not in cmds[0].split() else cmds[0].split()
         subprocess.run(cmd, cwd=tmp + '/c', env=env, check=True, timeout=900)
         for _ in range(60):

@@ -1,7 +1,11 @@
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import http.client, json, os, shutil, socket, tempfile, threading, unittest
 from unittest import mock
 from http.server import ThreadingHTTPServer
-from core import postings
+from core import appinfo, postings
 from server import app
 from sources import base
 
@@ -74,7 +78,7 @@ class PostingsTest(unittest.TestCase):
             self.assertEqual(len(op.reqs), 1)
             q = op.reqs[0]
             self.assertEqual(q.get_method(), 'GET')
-            self.assertEqual(q.get_header('User-agent'), 'job-search-kit')
+            self.assertEqual(q.get_header('User-agent'), appinfo.user_agent())
         self.assertEqual(len(postings.load_all()), 3)
         again = postings.add_from_url(URLS['greenhouse'], opener=FakeOpener('greenhouse_job'))
         self.assertTrue(again.duplicate)

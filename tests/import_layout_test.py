@@ -1,6 +1,10 @@
 """The resume reader on layouts it used to get wrong. Every fixture is invented (Robin Example); only the layout
 is taken from real resumes: "Company | dates" then the title, a tagline under the name, a pipe-separated contact
 line, an entry with a web address in place of dates, a prose body, "Program, City" above "School | dates"."""
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import sys, unittest
 from pathlib import Path
 

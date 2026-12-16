@@ -1,4 +1,8 @@
 """Offline comparison. The reference filter is just a fixed demo answer key."""
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import sys
 import unittest
 from pathlib import Path

@@ -7,7 +7,8 @@ Configuration comes from the environment and <data>/provider.json:
   {"kind": "command", "argv": ["my-cli", "--print"], "timeout": 120, "max_bytes": 200000}
   {"kind": "api", "api": "anthropic" | "openai", "base_url": "...", "model": "..."}
 Environment (names only): ANTHROPIC_API_KEY or OPENAI_API_KEY (the key),
-JOBKIT_PROVIDER_BASE_URL (the API address) and JOBKIT_PROVIDER_MODEL (the model name).
+SHORTLIST_PROVIDER_BASE_URL (the API address) and SHORTLIST_PROVIDER_MODEL (the model name); the older JOBKIT_* names
+still work.
 """
 import json
 import os
@@ -20,7 +21,7 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 
-from core import paths
+from core import appinfo, paths
 
 DEFAULT_TIMEOUT = 120
 DEFAULT_MAX_BYTES = 200 * 1024
@@ -92,17 +93,17 @@ def _program(argv0):
 
 
 BUILTIN_PROGRAMS = ('claude', 'llm', 'ollama', 'gemini', 'codex', 'aichat', 'sgpt')
-EXTRA_ENV = 'JOBKIT_EXTRA_PROGRAMS'
+EXTRA_ENV = appinfo.env_name('EXTRA_PROGRAMS')
 _OLLAMA_NO = ('serve', 'pull', 'push', 'create', 'rm', 'cp', 'show', 'ps', 'stop')
 _LLM_NO = ('install', 'uninstall', 'plugins', 'keys', 'logs', 'templates', 'tools')
 _LOOSE_WORDS = ('shell', 'exec', 'tool', 'mcp', 'extension', 'yolo', 'sandbox=')
 
 
 def _extra_programs():
-    """Entries of JOBKIT_EXTRA_PROGRAMS: (names, absolute paths). Set in the shell that starts the app; the
-    HTTP routes never read or write it."""
+    """Entries of SHORTLIST_EXTRA_PROGRAMS (or JOBKIT_EXTRA_PROGRAMS): (names, absolute paths). Set in the shell
+    that starts the app; the HTTP routes never read or write it."""
     names, paths_ = set(), set()
-    for item in os.environ.get(EXTRA_ENV, '').split(','):
+    for item in appinfo.env('EXTRA_PROGRAMS', '').split(','):
         item = item.strip()
         if not item:
             continue
@@ -603,8 +604,8 @@ def load(opener=None):
         return CommandProvider(cfg.get('argv'), timeout, cap)
     if kind not in (None, 'api'):
         raise ProviderConfigError('provider.json kind must be "command" or "api".')
-    base = cfg.get('base_url') or env.get('JOBKIT_PROVIDER_BASE_URL')
-    model = cfg.get('model') or env.get('JOBKIT_PROVIDER_MODEL')
+    base = cfg.get('base_url') or appinfo.env('PROVIDER_BASE_URL', environ=env)
+    model = cfg.get('model') or appinfo.env('PROVIDER_MODEL', environ=env)
     api = cfg.get('api')
     if api not in ('anthropic', 'openai'):
         api = 'anthropic' if env.get('ANTHROPIC_API_KEY') else ('openai' if env.get('OPENAI_API_KEY') else None)

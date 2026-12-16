@@ -6,6 +6,10 @@
 #14 the bank keeps each line once
 #18 the unplaced lines and the over-cap answers are kept in the data folder (0600), not only in the browser
 """
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import base64, json, os, stat, sys, tempfile, unittest
 from pathlib import Path
 from unittest import mock

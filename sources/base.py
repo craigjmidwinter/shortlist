@@ -2,7 +2,9 @@
 import json, os, time, urllib.error, urllib.parse, urllib.request
 from dataclasses import dataclass, field
 
-USER_AGENT = 'job-search-kit'
+from core import appinfo
+
+USER_AGENT = appinfo.user_agent()
 MAX_RESPONSE = 5 * 1024 * 1024
 _last_call = {}
 
@@ -32,7 +34,7 @@ class SourceTerms:
 
 
 def config_path():
-    return os.path.join(os.environ.get('JOBKIT_DATA', '.'), 'sources.json')
+    return os.path.join(appinfo.env('DATA', '.'), 'sources.json')
 
 
 def load_config(path=None):

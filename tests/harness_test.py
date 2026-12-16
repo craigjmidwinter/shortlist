@@ -1,5 +1,9 @@
 """CLI detection, the one-click presets and Test connection, offline: the fake CLI in tests/fake_cli stands in
 for the real ones, so no model is ever called."""
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import json, os, stat, sys, tempfile, threading, unittest, urllib.request, urllib.error
 from http.server import ThreadingHTTPServer
 from pathlib import Path

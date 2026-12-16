@@ -1,6 +1,10 @@
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import http.client, io, json, os, socket, tempfile, threading, unittest, urllib.error, urllib.request, zipfile
 from unittest import mock
-os.environ['JOBKIT_DATA'] = tempfile.mkdtemp()
+TEST_DATA_DIR = tempfile.mkdtemp()   # tests/isolation.py points the data folder here for each test
 from http.server import ThreadingHTTPServer
 from core import extract, postings, provider
 from core.provider import ProviderConfigError, check_argv, check_base_url
@@ -151,7 +155,7 @@ class ProviderTest(Srv):
             os.environ.pop('JOBKIT_EXTRA_PROGRAMS', None)
             st, body, _ = self.req('PUT', '/api/provider', json.dumps({'argv': ['my-wrapper', 'x']}).encode(), J)
         self.assertEqual(st, 422)
-        self.assertIn('JOBKIT_EXTRA_PROGRAMS', body.decode() if isinstance(body, bytes) else str(body))
+        self.assertIn('SHORTLIST_EXTRA_PROGRAMS', body.decode() if isinstance(body, bytes) else str(body))
         self.assertFalse(provider.provider_path().exists())
 
     def test_put_provider_cannot_extend_the_allow_list(self):

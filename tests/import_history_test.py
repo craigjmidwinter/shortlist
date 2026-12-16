@@ -1,4 +1,8 @@
 """Local synthetic migration tests, including the HTTP gate without a listening socket."""
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import json
 import os
 from pathlib import Path

@@ -3,6 +3,10 @@ adapter, saved 0600 in the data folder, and nothing at all while the module is o
 concept drill-down cached in the session, diagram layout, stories only from the knowledge base). R3: practice
 (answers, up to two follow-ups, feedback, weak concepts across sessions) and the deny list run again on view.
 Fixtures are invented (Robin Example, Example Corp, Sample Labs)."""
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import json, os, shutil, stat, tempfile, unittest
 from pathlib import Path
 from unittest.mock import patch

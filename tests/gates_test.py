@@ -1,3 +1,7 @@
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import socket, tempfile, unittest, zipfile
 from pathlib import Path
 from unittest import mock
@@ -79,9 +83,10 @@ class ScreenshotTool(unittest.TestCase):
         self.assertIn("'--remote-debugging-pipe'", src)
         self.assertNotIn('remote-debugging-port', src)
         self.assertIn("'--user-data-dir=' + str(profile_dir)", src)
-        self.assertIn("JOBKIT_HOST='127.0.0.1'", src)
+        self.assertIn("SHORTLIST_HOST='127.0.0.1'", src)
         self.assertIn('shutil.rmtree(tmp', src)
         self.assertNotIn('JOBKIT_TOKEN=', src)
+        self.assertNotIn('SHORTLIST_TOKEN=', src)
 
     def test_pictures_with_stand_in_output_say_so_on_screen(self):
         src = Path('tools/screenshots.py').read_text('utf-8')

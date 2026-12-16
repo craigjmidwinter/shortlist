@@ -1,5 +1,9 @@
+try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
+    from tests import isolation  # noqa: F401
+except ImportError:
+    import isolation  # noqa: F401
 import http.client, os, tempfile, threading, unittest
-os.environ['JOBKIT_DATA'] = tempfile.mkdtemp()
+TEST_DATA_DIR = tempfile.mkdtemp()   # tests/isolation.py points the data folder here for each test
 from http.server import ThreadingHTTPServer
 from server import app
 
