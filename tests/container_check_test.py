@@ -122,8 +122,8 @@ class AgainstTheRealApp(unittest.TestCase):
 class FakeDocker:
     """subprocess.run for git and docker: records each command; `git clone` makes the target folder."""
 
-    def __init__(self, up_fails=False):
-        self.cmds, self.up_fails = [], up_fails
+    def __init__(self, up_fails=False, logs=b'app-1  serving on 0.0.0.0:8787'):
+        self.cmds, self.up_fails, self.logs = [], up_fails, logs
 
     def __call__(self, argv, cwd=None, env=None, check=False, timeout=None, capture_output=False):
         self.cmds.append(list(argv))
@@ -131,7 +131,7 @@ class FakeDocker:
             os.makedirs(argv[-1])
         elif argv[:2] == ['docker', 'compose'] and 'up' in argv and self.up_fails:
             raise subprocess.CalledProcessError(1, argv)
-        out = b'app-1  serving on 0.0.0.0:8787' if 'logs' in argv else b'NAME  STATUS\napp-1  running'
+        out = self.logs if 'logs' in argv else b'NAME  STATUS\napp-1  running'
         return subprocess.CompletedProcess(argv, 0, out, b'')
 
 
@@ -185,6 +185,18 @@ class Run(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn('G5 FAIL: ', out)
         self.assert_diagnostics(out, cmds)
+
+    def test_the_run_token_never_reaches_the_diagnostics(self):
+        logs = ('app-1  serving on 0.0.0.0:8787\napp-1  SHORTLIST_TOKEN=%s\napp-1  401 for x-jobkit-token %s' % (TOKEN, TOKEN)).encode()
+        rc, out, cmds = self.route(FakeApp(refuse_bare=False), FakeDocker(logs=logs))
+        self.assertEqual(rc, 1)
+        self.assert_diagnostics(out, cmds)
+        self.assertNotIn(TOKEN, out)
+        self.assertEqual(out.count(cc.MASK), 2)
+        said = []
+        cc.diagnostics('p', '.', lambda *a, **k: subprocess.CompletedProcess(a, 0, TOKEN.encode(), b''), said.append, TOKEN)
+        self.assertNotIn(TOKEN, '\n'.join(said))
+        self.assertEqual(cc.redact('x', ''), 'x')
 
     def test_no_daemon_is_unproven_and_no_quickstart_line_fails(self):
         out = io.StringIO()

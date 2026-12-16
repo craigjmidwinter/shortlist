@@ -13,7 +13,7 @@ from core import extract, profile as profile_mod
 from server import app
 
 FIX = Path(__file__).resolve().parent / 'fixtures' / 'onboarding'
-HAVE_PDF = bool(extract.pdf_reader())   # pypdf, or else the pdftotext program
+HAVE_PDF = bool(extract.pdf_reader())   # the pdftotext program, or else pypdf
 
 OK_FILES = ['resume.txt', 'resume.docx', 'linkedin-profile.txt', 'linkedin-export.zip']
 if HAVE_PDF:
@@ -142,6 +142,20 @@ class OnboardingTest(unittest.TestCase):
             with self.assertRaises(extract.ExtractError) as c:
                 extract.extract_files([('corrupt.pdf', (FIX / 'corrupt.pdf').read_bytes())])
         self.assertTrue(str(c.exception).endswith('.'))
+
+    def test_one_pdf_reader_order_for_import_and_the_ats_check(self):
+        # pdftotext first, then pypdf, in both places, whatever this machine has
+        from core import ats_check
+        import types
+        self.assertEqual(extract.PDF_READERS, ('pdftotext', 'pypdf'))
+        cases = (('/usr/bin/pdftotext', types.ModuleType('pypdf'), 'pdftotext'),
+                 ('/usr/bin/pdftotext', None, 'pdftotext'),
+                 (None, types.ModuleType('pypdf'), 'pypdf'),
+                 (None, None, ''))
+        for which, mod, want in cases:
+            with patch.dict(sys.modules, {'pypdf': mod}), patch.object(extract.shutil, 'which', return_value=which):
+                self.assertEqual(extract.pdf_reader(), want, (which, mod))
+                self.assertEqual(ats_check.extractor(), want, (which, mod))
 
     def test_extract_writes_nothing_then_confirm_saves_exact_draft(self):
         code, draft = self.extract('resume.txt')

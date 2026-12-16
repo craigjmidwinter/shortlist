@@ -70,7 +70,7 @@
 
   JK.resumeEditor = function resumeEditor() {
     let style, presets, rgb = '', pending, serial = 0, request;
-    let debounce, slow, cover, saved, paperWidth = 816, latest = '', useDraft = false;
+    let debounce, slow, cover, saved, paperWidth = 816, latest = '', useDraft = false, exact = false;
     const summary = el('p', { 'class': 'muted' });
     const sample = el('p', { 'class': 'caution' });
     const download = button('Export template .json', {}, function () {
@@ -92,6 +92,7 @@
       style = JSON.parse(saved.style);
       rgb = saved.rgb;
       cover = saved.cover_layout;
+      exactBox.checked = exact = saved.exact_size;
       photo.value = '';
       fields();
       paint();
@@ -101,15 +102,19 @@
     const file = el('input', { type: 'file', accept: '.json,application/json' });
     const url = el('input', { type: 'url', placeholder: 'Public HTTPS .json' });
     const photo = el('input', { type: 'file', accept: 'image/png' });
+    // page fit may nudge the body size by up to 0.3 pt; "Exact size" keeps it as designed (spacing still moves)
+    const exactBox = el('input', { type: 'checkbox', name: 'exact_size' });
+    exactBox.onchange = () => { exact = exactBox.checked; title(); paint(); };
+    const exactField = el('label', { 'class': 'field' }, [exactBox, el('span', { text: ' Exact size (page fit keeps the text size as designed)' })]);
     const label = (text, input) => el('label', { 'class': 'field' }, [el('span', { text: text }), input]);
     const node = el('details', { 'class': 'panel style-editor' }, [
       el('summary', { text: 'Resume design' }),
       el('p', { 'class': 'muted', text: 'Used for every tailored resume.' }),
-      sample, status, save, revert, review, summary, el('div', { 'class': 'style-grid' }, [settings, preview])
+      sample, status, save, revert, review, summary, exactField, el('div', { 'class': 'style-grid' }, [settings, preview])
     ]);
     function payload() {
       if (!style) return {};
-      return { style: JSON.stringify(style), cover_layout: cover, rgb: style.image === 'off' ? '' : rgb };
+      return { style: JSON.stringify(style), cover_layout: cover, rgb: style.image === 'off' ? '' : rgb, exact_size: exact };
     }
     function risk(s) {
       warn.textContent = s.image !== 'off' && !rgb ? 'Choose a local PNG to include a picture.' : s.layout === 'two-column' || s.image !== 'off' ?
@@ -132,7 +137,8 @@
       host.replaceChildren(...frames);
       resize();
       summary.textContent = (b.estimated ? 'Estimated · ' : '') + b.pages + (b.pages === 1 ? ' page' : ' pages') +
-        (b.fill == null ? '' : ' · page ' + b.pages + ' ' + b.fill + '% full');
+        (b.fill == null ? '' : ' · page ' + b.pages + ' ' + b.fill + '% full') +
+        (b.fit && b.fit.notice ? ' · ' + b.fit.notice : '');
     }
     function dirty() { return !!saved && JSON.stringify(payload()) !== JSON.stringify(saved); }
     const observer = new ResizeObserver(resize);
@@ -190,6 +196,7 @@
           sample.textContent = b.sample ? 'Sample content. Add your profile to see your own.' : '';
           style = b.style;
           rgb = b.rgb || '';
+          exactBox.checked = exact = !!b.exact_size;
           saved = payload();
           setup(b.covers);
         } else if (saving) {

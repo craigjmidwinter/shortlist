@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from core import profile as profile_mod, paths, extract, postings, match, picks, tailor as tailor_mod, provider as provider_mod
 from core import ats_check, render_cover, render_resume, track, fit, fitq, interviews, modules, mailtriage
 from core import bullet_bank, review_lists, workmode, rolefamily, import_model, fact_guard, rankcache, kb_import
-from core import resume_design, resume_style, import_history, coach, appinfo
+from core import resume_design, resume_style, import_history, coach, appinfo, page_fit
 from server import harness, resume_preview
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -898,7 +898,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def _design_measure(self, prof):
         opts = resume_design.design()
-        measure = tailor_mod.measured(prof, options=opts)
+        # content is chosen at the tightest spacing in the bands: trim cuts only what no spacing step can hold, and
+        # fill adds what the loosest step could not use; the export then fits the spacing (core/page_fit.py)
+        tight = dict(style=opts['style'], rgb=opts.get('rgb', ''), fit=page_fit.knobs(-1, opts.get('exact_size')))
+        measure = tailor_mod.measured(prof, options=tight)
 
         def count(draft):
             try:
@@ -1126,7 +1129,13 @@ class Handler(BaseHTTPRequestHandler):
                 if prof is None:
                     return
                 prof, posting = profile_mod.restore_titles(prof), {}
-            opts = self._resume_options(body) or saved
+            opts = dict(self._resume_options(body) or saved)
+            exact = body.get('exact_size', saved.get('exact_size', False))
+            if not isinstance(exact, bool):
+                raise ValueError('Exact size is on or off.')
+            opts.pop('exact_size', None)
+            if exact:
+                opts['exact_size'] = True
             cover = body.get('cover_layout', saved['cover_layout'])
             if cover not in render_cover.templates():
                 raise ValueError('Choose a cover layout.')
@@ -1134,25 +1143,26 @@ class Handler(BaseHTTPRequestHandler):
             if body.get('draft') and draft is None:
                 raise ValueError('Save the draft before previewing it.')
             shown = _checked_resume(prof, posting, draft)
-            doc = render_resume.render_html(shown, options=opts)
             limit = draft.max_pages if draft else 2
-            browser = render_resume.find_browser()
+            fitted = None
+            if render_resume.find_browser():
+                # the same rule as the export: measured on the PDF, spacing first, then content (core/page_fit.py)
+                fitted = page_fit.fit_resume(prof, opts, limit, draft, posting.get('description', ''), shown=shown)
+                doc, pages = fitted.doc, fitted.layout.count()
+            else:
+                doc = render_resume.render_html(shown, options=opts)
+                pages = resume_preview.estimated_count(doc, opts['style'])
+                if pages > limit:
+                    base = draft or tailor_mod.whole_draft(prof, posting.get('description', ''))
 
-            def measure(html):
-                if browser:
-                    return render_resume.measure_pages(html)
-                return resume_preview.estimated_count(html, opts['style'])
+                    def count(d):
+                        return resume_preview.estimated_count(tailor_mod.render(d, prof, options=opts), opts['style'])
 
-            pages = measure(doc)
-            if pages > limit:
-                base = draft or tailor_mod.whole_draft(prof, posting.get('description', ''))
-
-                def count(d):
-                    return measure(tailor_mod.render(d, prof, options=opts))
-
-                cut, _, pages = tailor_mod.fit_export(base, prof, limit, count)
-                doc = tailor_mod.render(cut, prof, options=opts)
+                    cut, _, pages = tailor_mod.fit_export(base, prof, limit, count)
+                    doc = tailor_mod.render(cut, prof, options=opts)
             data = resume_preview.paged(doc, opts['style'], PREVIEW_NONCE_SLOT, pages)
+            if fitted is not None:
+                data['fit'] = fitted.report()
             latest = None
             if not sample and not body.get('style'):
                 for file in sorted(paths.drafts_dir().glob('*.json'), key=lambda f: f.stat().st_mtime_ns, reverse=True):
@@ -1162,7 +1172,8 @@ class Handler(BaseHTTPRequestHandler):
                         continue
                     if latest:
                         break
-            data.update(style=opts['style'], rgb=opts.get('rgb', ''), presets=resume_style.PRESETS,
+            data.update(style=opts['style'], rgb=opts.get('rgb', ''), exact_size=bool(opts.get('exact_size')),
+                        presets=resume_style.PRESETS,
                         sample=sample, cover_layout=cover, covers=render_cover.templates(),
                         latest=latest)
             if body.get('save') is True:
@@ -1195,11 +1206,41 @@ class Handler(BaseHTTPRequestHandler):
         with tempfile.TemporaryDirectory(dir=out_dir.parent, prefix='.export-') as folder:
             pdf = Path(folder) / name
             cuts, before = [], None
+            fitted, cut, base = None, None, None
             try:
-                doc = render_resume.render_html(shown, tpl, opts)
-                render_resume.export_pdf(doc, pdf)
-                pages = render_resume.page_count(pdf)
-                if pages > max_pages:
+                if opts and opts.get('style') and render_resume.find_browser():
+                    # render, measure the PDF, fit the spacing in its bands, and only then cut (core/page_fit.py)
+                    try:
+                        fitted = page_fit.fit_resume(prof, opts, max_pages, draft, posting_text, shown=shown)
+                    except tailor_mod.TooLong as e:
+                        return self._send(422, {'error': str(e), 'pages': getattr(e, 'pages', None), 'max_pages': max_pages})
+                    except tailor_mod.MeasureError as e:
+                        raise render_resume.RenderError(str(e))
+                    shown, cut, base = fitted.shown, fitted.cut, fitted.base
+                    pdf.write_bytes(fitted.layout.pdf)   # the very print that was measured
+                    pages = render_resume.page_count(pdf)
+                    while pages > max_pages:
+                        # never a file over the limit: one more cut of the same order, measured again
+                        nxt = tailor_mod.cut_one_more(cut, base, max_pages, prof) if cut is not None else None
+                        if nxt is None:
+                            return self._send(422, {'error': 'The file came out at %d pages, over the limit of %d, so it was not kept. '
+                                                    'Remove something by hand, then export again.' % (pages, max_pages), 'pages': pages, 'max_pages': max_pages})
+                        cut = nxt
+                        fitted = page_fit.fit_resume(prof, opts, max_pages, cut, posting_text)
+                        shown, cut = fitted.shown, fitted.cut or cut
+                        pdf.write_bytes(fitted.layout.pdf)
+                        pages = render_resume.page_count(pdf)
+                    if cut is not None:
+                        before = fitted.before
+                        cuts = cut.trimmed[len(base.trimmed):]
+                        if draft is not None and pid:
+                            tailor_mod.save_draft(cut, pid)
+                    doc = fitted.doc
+                else:
+                    doc = render_resume.render_html(shown, tpl, opts)
+                    render_resume.export_pdf(doc, pdf)
+                    pages = render_resume.page_count(pdf)
+                if fitted is None and pages > max_pages:
                     base = draft if draft is not None else tailor_mod.whole_draft(prof, posting_text)
                     try:
                         cut, before, pages = tailor_mod.fit_export(base, prof, max_pages, tailor_mod.measured(prof, tpl, opts))
@@ -1237,6 +1278,10 @@ class Handler(BaseHTTPRequestHandler):
         if before is not None:
             res['pages_before'] = before
             res['trimmed'] = [{'text': t['text'], 'reason': t['reason']} for t in cuts]
+        if fitted is not None:
+            res['fit'] = fitted.report()
+            if fitted.defects:   # a page-break defect no spacing step removed: reported in the cut list
+                res.setdefault('trimmed', []).extend({'text': d['text'], 'reason': 'page break'} for d in fitted.defects)
         if style:
             res['template'] = next((k for k, v in resume_style.PRESETS.items() if v == style), 'Custom')
             if 'template_name' in opts:

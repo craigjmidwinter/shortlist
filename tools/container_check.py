@@ -69,17 +69,26 @@ def failed(checks):
     return [c for c in CHECKS if not checks.get(c)]
 
 
-def diagnostics(proj, cwd, runner=None, say=print):
-    """Print `docker compose ps` and `docker compose logs` for the project, so a failure in CI shows why."""
+MASK = '[token hidden]'
+
+
+def redact(text, token):
+    """The text with the run's token masked: compose output can echo the environment, and CI logs are public."""
+    return text.replace(token, MASK) if token else text
+
+
+def diagnostics(proj, cwd, runner=None, say=print, token=''):
+    """Print `docker compose ps` and `docker compose logs` for the project, so a failure in CI shows why; the run's
+    token never reaches the output."""
     runner = runner or subprocess.run
     for args in (['ps', '-a'], ['logs', '--no-color', '--tail', '200']):
         say('--- docker compose %s' % ' '.join(args))
         try:
             r = runner(['docker', 'compose', '-p', proj] + args, cwd=cwd, capture_output=True, timeout=120)
             out = (r.stdout or b'') + (r.stderr or b'')
-            say(out.decode('utf-8', 'replace').rstrip() if isinstance(out, bytes) else str(out).rstrip())
+            say(redact(out.decode('utf-8', 'replace').rstrip() if isinstance(out, bytes) else str(out).rstrip(), token))
         except (OSError, subprocess.SubprocessError) as e:
-            say('(could not run: %s)' % str(e)[:200])
+            say(redact('(could not run: %s)' % str(e)[:200], token))
 
 
 def wait_and_probe(base, token, opener=None, tries=60, sleep=time.sleep):
@@ -103,7 +112,7 @@ def run(root, require_daemon=True):
     tmp = tempfile.mkdtemp(prefix='ctrcheck-')
     proj = 'jobkitcheck%d' % int(time.time())
     port = free_port()
-    why = ''
+    why, token = '', ''
     try:
         subprocess.run(['git', 'clone', '-q', str(root), tmp + '/c'], check=True)
         token = secrets.token_urlsafe(32)
@@ -120,11 +129,11 @@ def run(root, require_daemon=True):
     finally:
         where = tmp + '/c' if os.path.isdir(tmp + '/c') else tmp
         if why:   # every failure once the container route started: show what compose ran and what the app said
-            diagnostics(proj, where)
+            diagnostics(proj, where, token=token)
         subprocess.run(['docker', 'compose', '-p', proj, 'down', '-v'], cwd=where, capture_output=True, timeout=300)
         shutil.rmtree(tmp, ignore_errors=True)
     if why:
-        print('G5 FAIL: ' + why)
+        print('G5 FAIL: ' + redact(why, token))
         return 1
     print('G5 PASS (route: container, clean clone): ' + '; '.join(CHECKS))
     return 0

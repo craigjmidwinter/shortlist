@@ -1031,7 +1031,9 @@ def _trim(draft, max_pages, fits, profile=None, hard=False):
     Bullets with flagship true are never cut, and a role
     is never removed or left bare. Every cut is named in `trimmed`. If it still does not fit, `notice` says so and
     nothing else is cut, unless `hard` (export only): then exhaust remaining skills and surplus flagship
-    bullets before the emergency cuts to role depth and older roles."""
+    bullets before the emergency cuts to role depth and older roles. Before an older role leaves the page it drops
+    to its compact one-line form (title, company, dates), then that role's bullets go (C1, C2): a role is never
+    printed as a full heading with nothing under it."""
     d = Draft.from_dict(draft.to_dict())
     ask = set(d.ask)
     profile = profile or {}
@@ -1155,15 +1157,37 @@ def _trim(draft, max_pages, fits, profile=None, hard=False):
                 cut(r, r['bullets'][-1], 'cut to fit the page')
                 if fits(d):
                     return d
+        # C1, C2: before any role leaves the page, an older role (oldest first, the newest stays) drops to its
+        # compact one-line form (title, company, dates), then that role's bullets go; the line stays
+        for i in range(len(ranked) - 1, 0, -1):
+            r = ranked[i]
+            if not r.get('compact'):
+                r['compact'] = True
+                d.trimmed.append({'text': _role_label(r, sources), 'kind': 'role',
+                                  'reason': 'older role shortened to one line: title, company, dates'})
+                if fits(d):
+                    return d
+            if r['bullets']:
+                while r['bullets']:
+                    cut(r, r['bullets'][-1], 'older role kept as one line, without its bullets')
+                if fits(d):
+                    return d
         for i in range(len(ranked) - 1, 0, -1):           # H3: older roles, the newest stays
             r = ranked[i]
             while r['bullets']:
                 cut(r, r['bullets'][-1], 'older role left off to fit the page')
+            if r.pop('compact', None):
+                d.trimmed.append({'text': _role_label(r, sources), 'kind': 'role', 'reason': 'older role left off to fit the page'})
             if fits(d):
                 return d
     d.notice = ('The draft does not fit %d pages: what is left is flagship bullets, the last bullet of each role '
                 'and the sections an ATS needs. Cut something by hand.' % max_pages)
     return d
+
+
+def _role_label(role, sources):
+    src = sources.get(role['role_id'], {})
+    return ' at '.join(x for x in (src.get('title'), src.get('company')) if x) or role['role_id']
 
 
 # ---- render ----------------------------------------------------------------
@@ -1192,9 +1216,11 @@ def draft_to_profile(draft, profile):
         out['projects'] = copy.deepcopy(shown_projects(draft, profile))   # without the project bullets trim() cut
     for dr in dedupe_bullets(draft, profile).roles:   # a line is printed under one role only: the newer one
         src = roles.get(dr['role_id'])
-        if not src or not dr['bullets']:
-            continue   # a role with nothing under it is never rendered
+        if not src or not (dr['bullets'] or dr.get('compact')):
+            continue   # a role with nothing under it is never rendered, unless trim kept it as one line
         role = {k: copy.deepcopy(v) for k, v in src.items() if k != 'bullets'}
+        if dr.get('compact'):
+            role['compact'] = True   # printed on one line: title, company, dates
         role['bullets'] = []
         for b in dr['bullets']:
             if (b.get('text') or '').strip().lower() == (role.get('title') or '').strip().lower():
@@ -1222,7 +1248,7 @@ def report(draft, profile):
     left_out  entries with no content (render_resume.left_out), stripped: lines matching the deny list."""
     from . import render_resume
     used = {c for r in draft.roles for b in r['bullets'] for c in b['cites']}
-    in_draft = {r['role_id'] for r in draft.roles if r['bullets']}
+    in_draft = {r['role_id'] for r in draft.roles if r['bullets'] or r.get('compact')}
     texts = {b['id']: b.get('text') or '' for r in profile.get('roles') or [] for b in r.get('bullets') or []}
     texts.update({a['id']: a['text'] for a in user_answers(profile)})
     gone = {x['id'] for x in render_resume.left_out(profile)} | {x['id'] for x in render_resume.stripped(profile)}

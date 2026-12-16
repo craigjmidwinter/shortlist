@@ -950,13 +950,19 @@ def _page_text(pg):
     return _decolumn(lay)
 
 
+PDF_READERS = ('pdftotext', 'pypdf')   # one order everywhere: import here, and the ATS check (ats_check.extractor)
+
+
 def pdf_reader():
-    """'pypdf' when it can be imported, else 'pdftotext' (poppler) when that program is installed, else ''."""
+    """The first of PDF_READERS on this computer: 'pdftotext' (poppler) when that program is installed, else 'pypdf'
+    when it can be imported, else ''."""
+    if shutil.which('pdftotext'):
+        return 'pdftotext'
     try:
         import pypdf  # noqa: F401
         return 'pypdf'
     except ImportError:
-        return 'pdftotext' if shutil.which('pdftotext') else ''
+        return ''
 
 
 PDF_PAGES = 40

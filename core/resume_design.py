@@ -38,7 +38,13 @@ def _options(choice):
     cover = choice.get('cover_layout', 'classic')
     if cover not in render_cover.templates():
         raise ValueError('Choose a cover layout.')
-    return dict(style=style, rgb=rgb, cover_layout=cover)
+    out = dict(style=style, rgb=rgb, cover_layout=cover)
+    exact = choice.get('exact_size', False)
+    if not isinstance(exact, bool):
+        raise ValueError('Exact size is on or off.')
+    if exact:
+        out['exact_size'] = True   # page fit keeps the body size as designed (spacing still moves); kept only when on
+    return out
 
 
 _FIELDS = {'style', 'template', 'preset', 'rgb', 'cover_layout', 'cover_template'}

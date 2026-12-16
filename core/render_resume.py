@@ -123,6 +123,8 @@ def _experience(p, tpl):
         when = _when(r.get('start'), r.get('end'))
         org = ', '.join(x for x in (r.get('company'), r.get('location')) if x)
         head = '<h3>%s</h3><p class="org">%s</p>%s' % (_esc(r.get('title')), _esc(org), _bullets(r))
+        if r.get('compact'):   # one line: title, company (the dates sit in their own column)
+            head = '<h3>%s</h3>%s' % (_esc(', '.join(x for x in (r.get('title'), r.get('company')) if x)), _bullets(r))
         if tpl == 'ledger':
             out.append('<div class="entry" data-item="%s"><p class="when">%s</p><div>%s</div></div>' % (_esc(r.get('id')), _esc(when), head))
         else:
@@ -252,7 +254,7 @@ def left_out(profile):
     out = []
     deny = fact_guard.deny_list(profile)
     for r in profile.get('roles') or []:
-        if not _full_bullets(r, deny):
+        if not _full_bullets(r, deny) and not r.get('compact'):
             out.append({'id': r.get('id') or '', 'kind': 'role',
                         'label': ' at '.join(x for x in (r.get('title'), r.get('company')) if x) or 'A role with no title'})
     for pr in profile.get('projects') or []:
@@ -269,7 +271,10 @@ def renderable(profile):
     with nothing under it is never rendered, in any template."""
     out = dict(profile)
     deny = fact_guard.deny_list(profile)
-    out['roles'] = [dict(r, bullets=_full_bullets(r, deny)) for r in profile.get('roles') or [] if _full_bullets(r, deny)]
+    # a role with no bullets is printed only in its compact one-line form (title, company, dates), never as a full
+    # heading with nothing under it
+    out['roles'] = [dict(r, bullets=_full_bullets(r, deny)) for r in profile.get('roles') or []
+                    if _full_bullets(r, deny) or r.get('compact')]
     out['projects'] = [dict(p, bullets=_full_bullets(p, deny)) for p in profile.get('projects') or [] if _full_bullets(p, deny)]
     if deny:
         if fact_guard.deny_match(out.get('summary') or '', deny):
@@ -332,6 +337,14 @@ def classic_blocks(profile, order=None):
             out = [{'kind': 'heading', 'text': 'Experience'}]
             for r in p['roles']:
                 when = _when(r.get('start'), r.get('end')) or (r.get('url') or '').strip()
+                if r.get('compact'):
+                    # the compact form: one line, title, company and dates; any bullets the role kept follow it
+                    line = ', '.join(x.strip() for x in (r.get('title') or '', r.get('company') or '') if x.strip())
+                    out.append({'kind': 'org', 'text': _bar([line, when]), 'id': r.get('id') or '', 'entry': True,
+                                'compact': True})
+                    out += [{'kind': 'bullet', 'text': b['text'].strip(), 'id': b.get('id') or ''}
+                            for b in _flagship_first(r['bullets'])]
+                    continue
                 org = ', '.join(x.strip() for x in (r.get('company') or '', r.get('location') or '') if x.strip())
                 out.append({'kind': 'org', 'text': _bar([org, when]), 'id': r.get('id') or '', 'entry': True})
                 title = (r.get('title') or '').strip()
@@ -426,7 +439,8 @@ def _classic_html(blocks):
                 j += 1
             first = '<ul>%s</ul>' % bullets[0] if bullets else ''
             rest = '<ul class="rest">%s</ul>' % ''.join(bullets[1:]) if len(bullets) > 1 else ''
-            main.append('<article class="entry" data-item="%s"><div class="keep">%s%s</div>%s</article>' % (_esc(b.get('id')), ''.join(heads), first, rest))
+            main.append('<article class="entry%s" data-item="%s"><div class="keep">%s%s</div>%s</article>'
+                        % (' compact' if b.get('compact') else '', _esc(b.get('id')), ''.join(heads), first, rest))
             i = j
             continue
         i += 1
@@ -442,7 +456,7 @@ def render_html(profile, template=DEFAULT_TEMPLATE, options=None):
         raise RenderError('The profile is not a JSON object.')
     if options and 'style' in options:
         from . import resume_style
-        return resume_style.render(profile, options['style'], options.get('rgb', ''))
+        return resume_style.render(profile, options['style'], options.get('rgb', ''), options.get('fit'))
     tokens = resolve_tokens(profile, template, options)
     profile = renderable(profile)
     size, width, height = PAGES[tokens['page']]

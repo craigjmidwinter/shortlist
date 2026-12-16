@@ -124,7 +124,7 @@ class ExtractRehearsal(unittest.TestCase):
         self.assertEqual([e['school'] for e in d['education']], ['Springfield University'])
         self.assertGreaterEqual(len(score(d, TRUTH['twocol-interleaved'])), 1)  # known limit: not solved, only flagged
 
-    @unittest.skipUnless(extract.pdf_reader(), 'neither pypdf nor pdftotext (poppler) is installed, so no PDF can be read')
+    @unittest.skipUnless(extract.pdf_reader(), 'neither pdftotext (poppler) nor pypdf is installed, so no PDF can be read')
     def test_pdf_two_columns_written_row_by_row(self):
         # with whichever reader this machine has: pypdf (layout mode) when installed, else pdftotext -layout
         d, u = self.report('pdf-two-column-rows.pdf')

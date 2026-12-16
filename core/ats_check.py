@@ -51,14 +51,10 @@ NO_EXTRACTOR = ('The reading-order check needs pdftotext (from poppler) or the P
 
 
 def extractor():
-    """'pdftotext' when that program is installed, else 'pypdf' when it can be imported, else ''."""
-    if shutil.which('pdftotext'):
-        return 'pdftotext'
-    try:
-        import pypdf  # noqa: F401
-        return 'pypdf'
-    except ImportError:
-        return ''
+    """'pdftotext' when that program is installed, else 'pypdf' when it can be imported, else '': the same reader,
+    in the same order, as importing a PDF (extract.pdf_reader)."""
+    from . import extract
+    return extract.pdf_reader()
 
 
 def extract_text(path, layout=True):

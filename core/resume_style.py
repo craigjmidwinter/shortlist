@@ -31,6 +31,27 @@ PRESETS = {
 }
 PRESETS['Margin + picture'] = dict(PRESETS['Margin'], image='circle')
 
+# The page fit (core/page_fit.py) may move three things, each within its band around the design's own value and
+# only in whole steps: line height (in 0.01), the gaps between sections and roles (in quarter steps: a step of g
+# scales them by 1 + g/4) and the body size (in 0.1 pt; never with "Exact size").
+FIT_BANDS = {'lh': (0.07, 0.01), 'gap': (1.0, 0.25), 'size': (0.3, 0.1)}
+
+
+def fit_values(fit):
+    """(lh, gap, size) from a fit dict, each checked against its band and step; (0, 0, 0) for None."""
+    if fit is None:
+        return 0.0, 0.0, 0.0
+    if not isinstance(fit, dict) or not set(fit) <= set(FIT_BANDS):
+        raise ValueError('Invalid page fit.')
+    out = []
+    for key in ('lh', 'gap', 'size'):
+        v = fit.get(key, 0)
+        band, step = FIT_BANDS[key]
+        if type(v) not in (int, float) or abs(v) > band + 1e-9 or abs(v / step - round(v / step)) > 1e-6:
+            raise ValueError('A page fit step is outside its band.')
+        out.append(round(v / step) * step)
+    return tuple(round(v, 2) for v in out)
+
 
 def validate(s):
     if not isinstance(s, dict) or s.keys() != PLAIN.keys() or type(s['version']) is not int or s['version'] != 1:
@@ -98,12 +119,14 @@ def warning(s):
     return s['layout'] == 'two-column' or s['image'] != 'off'
 
 
-def render(profile, style, rgb=''):
-    """Use Classic's section builders and print rules in both columns."""
+def render(profile, style, rgb='', fit=None):
+    """Use Classic's section builders and print rules in both columns. `fit` moves line height, gaps and body size
+    within their bands (FIT_BANDS); None prints the design exactly."""
     import string
     from . import fact_guard, tailor
 
     s = validate(style)
+    lh, gap, dsize = fit_values(fit)
     order = visible(s)
     sidebar = s['sidebar'] if s['layout'] == 'two-column' else []
     # Build and guard the canonical sequence once, before assigning whole sections.
@@ -133,18 +156,22 @@ def render(profile, style, rgb=''):
     blocks = groups[None]
     page = ((profile.get('preferences') or {}).get('render') or {}).get('page')
     size = rr.PAGES[page if page in rr.PAGES else rr.page_for(profile, 'Letter')][0]
-    leading = 1.36 if s == PRESETS['Folio'] else 1.33 if s['body'] == 'serif' else 1.30
+    base_leading = 1.36 if s == PRESETS['Folio'] else 1.33 if s['body'] == 'serif' else 1.30
+    leading = base_leading + lh
+    size_pt = round(s['size'] + dsize, 2) if dsize else s['size']
+    k = round(rr.SPACING[s['spacing']] * (1 + gap / 4), 4) if gap else rr.SPACING[s['spacing']]
     if sidebar:
-        # Budget whole sections in document order. Leave overflow in the main sequence.
+        # Budget whole sections in document order. Leave overflow in the main sequence. The design's own size and
+        # leading decide it, so a page-fit step never moves a section between the columns.
         import textwrap
         available = (770 if size == 'A4' else 720) - max(54, s['nameSize'] * 1.1 + 4 +
-            sum(s['size'] * leading * len(textwrap.wrap(b['text'], 72)) for b in blocks if b['kind'] != 'name'))
+            sum(s['size'] * base_leading * len(textwrap.wrap(b['text'], 72)) for b in blocks if b['kind'] != 'name'))
         capacity = int(151.2 / (s['size'] * (0.65 if s['body'] == 'mono' else 0.55)))
         fitting = []
         for key in order:
             if key not in sidebar or not groups[key]:
                 continue
-            height = 24 + sum((s['size'] * leading + 2) * len(textwrap.wrap(b['text'], capacity))
+            height = 24 + sum((s['size'] * base_leading + 2) * len(textwrap.wrap(b['text'], capacity))
                               for b in groups[key])
             if height > available:
                 break
@@ -163,7 +190,7 @@ def render(profile, style, rgb=''):
     if rgb and s['image'] != 'off':
         photo = '<img alt="" class="%s" src="%s">' % (s['image'], picture(rgb))
     variables = ('--font-display:%s;--font-body:%s;--size:%spt;--k:%s;--ink:%s;--accent:%s;--name:%spt'
-                 % (FONTS[s['display']], FONTS[s['body']], s['size'], rr.SPACING[s['spacing']],
+                 % (FONTS[s['display']], FONTS[s['body']], size_pt, k,
                     s['ink'], s['accent'], s['nameSize']))
     css = """
 body{overflow-wrap:anywhere}
@@ -182,7 +209,7 @@ aside section:first-child h2{margin-top:0}
 aside{margin-top:calc(8pt * var(--k))}
 """
     if s['layout'] == 'two-column' and s['body'] == 'serif' and s['display'] == 'system':
-        css += 'body p,body li,body h3{line-height:1.33}'
+        css += 'body p,body li,body h3{line-height:%.2f}' % (1.33 + lh)
     if not s['rules']:
         css += 'h2{border:none}'
     if not s['caps']:

@@ -27,6 +27,18 @@ def designs():
     yield 'Picture', dict(style=dict(styles.PRESETS['Margin'], image='circle'), rgb=helpers.RGB)
 
 
+def held_block(path, style):
+    """The height, in pt, of the first two list items at the top of page 2 (a held pair moves as one block)."""
+    from tools.editor_evidence import pdf_probe
+    pages, _ = pdf_probe.read(path)
+    rows = pdf_probe.text_lines(pages[1])
+    left = 43.2 if style == styles.PRESETS['Folio'] else 39.6
+    indent = 12 if style['markers'] else 10
+    starts = [i for i, (_y, x, _t) in enumerate(rows) if abs(x - left - indent) >= 1]
+    end = starts[2] if len(starts) > 2 else len(rows) - 1
+    return rows[0][0] - rows[end][0]
+
+
 def profiles():
     yield 1, json.loads((ROOT / 'fixtures/robin-profile.json').read_text())
     yield 2, helpers.fixture('robin-long')
@@ -113,7 +125,8 @@ class Workflow(unittest.TestCase):
                     for payload in ({'preset': 'Folio'}, {'style': json.dumps(styles.PLAIN)}, {'template': 'ledger'}):
                         status, result = self.request(route, payload)
                         self.assertEqual((status, result['template']), (200, name))
-                        self.assertEqual(seen[-1], styles.render(p, styles.PRESETS[name]))
+                        # the saved design, at the spacing page fit chose for it (core/page_fit.py)
+                        self.assertEqual(seen[-1], styles.render(p, styles.PRESETS[name], fit=result['fit']['spacing']))
             self.assertGreater(json.loads((self.root / 'design-usage.json').read_text())['demo.json'], 0)
 
     def test_tailor_and_cover(self):
@@ -220,7 +233,10 @@ class Workflow(unittest.TestCase):
                     self.assertAlmostEqual(data['fill'], measured['pdf_fill'], delta=3)
                     if pages == 2:
                         gap = measured['first_gap']
-                        self.assertTrue(gap <= 24 or gap < measured['block_min'], measured)
+                        # an entry page fit kept together (a lone bullet otherwise at the top of page 2) moves as one
+                        # block: the gap it leaves is less than that block, measured at the top of page 2
+                        least = held_block(self.root / 'out' / pdf['file'], opts['style']) if pdf['fit']['kept_together'] else 0
+                        self.assertTrue(gap <= 24 or gap < max(measured['block_min'], least), (measured, least, pdf['fit']))
                         if name in ('Ledger', 'Custom Ledger'):
                             for pitch in measured['pitch']:
                                 self.assertAlmostEqual(pitch, 13.97, delta=.5)
