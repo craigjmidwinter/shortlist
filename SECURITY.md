@@ -34,7 +34,7 @@ not depend on the fonts a machine has installed, and no font is ever fetched.
 browser: the server calls the API or runs the command you set, so the browser needs no provider endpoint.
 
 The app page alone also allows `https:` in `connect-src`, for one browser-side read: **Preview URL** for a public
-resume template (README, "Outbound calls", item 4). The address is one you type, so the host cannot be listed in
+resume template (docs/privacy.md, "Outbound calls", item 4). The address is one you type, so the host cannot be listed in
 advance. The page limits that read in code: HTTPS only, a public host name, no port, credentials, query or
 fragment, a path ending in `.json`, no cookies or app token, no referrer, redirects refused, 16 KiB and eight
 seconds at most. The template is read as data and checked; it is never run or put into the page as markup. To keep

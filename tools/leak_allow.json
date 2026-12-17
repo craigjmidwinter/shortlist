@@ -169,6 +169,9 @@
    "reason": "public job board scraped by the indeed source",
    "paths": [
     "README.md",
+    "docs/privacy.md",
+    "docs/modules.md",
+    "tests/fixtures/readme-26f9786.json",
     "sources/scrapers.py",
     "tests/fixtures/sources/indeed-results.html"
    ]

@@ -212,8 +212,8 @@ class SandboxError(DataDir):
         self.assertEqual(st, 503, body)
         self.assertIn('SHORTLIST_BROWSER_NO_SANDBOX=1', body['error'])
 
-    def test_the_readme_names_it(self):
-        self.assertIn('SHORTLIST_BROWSER_NO_SANDBOX=1 npm start', (ROOT / 'README.md').read_text('utf-8'))
+    def test_the_security_notes_name_it(self):   # moved from the README with the security notes
+        self.assertIn('SHORTLIST_BROWSER_NO_SANDBOX=1 npm start', (ROOT / 'docs' / 'security.md').read_text('utf-8'))
 
 
 class PolicyPerResponse(DataDir):

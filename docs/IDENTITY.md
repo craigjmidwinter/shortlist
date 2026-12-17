@@ -15,3 +15,10 @@
 - Contrast: `python3 tools/contrast.py` measures every text and background pair in both themes and in each resume
   template's `tokens.json`; all must reach 4.5:1. `--control` plants a 3:1 pair that must fail.
 - Resume templates: `templates/resume/two-rail` (default) and `ledger`, rendered by `core/render_resume.py`.
+
+## Voice
+
+**Voice: straight talk.** Short sentences. Say what it does, then what it won't. On the job seeker's side, never
+breathless: no "supercharge", no "AI-powered", no exclamation marks. Honest about limits, in the same breath as the
+feature. Dry humour is allowed, once per page at most, and never at the reader's expense. Numbers over adjectives.
+Applies to the README, docs, help text and error messages. Error messages say what happened and what to do next.

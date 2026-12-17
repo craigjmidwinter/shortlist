@@ -72,7 +72,10 @@ class EnvFallback(unittest.TestCase):
                 self.assertEqual(appinfo.env('PROVIDER_MODEL', environ=env), 'm')
 
     def test_user_facing_text_names_the_new_variables(self):
-        readme = (ROOT / 'README.md').read_text('utf-8')
+        # the README and the four pages its depth moved to (docs/privacy, guide, modules, security)
+        readme = '\n'.join((ROOT / p).read_text('utf-8') for p in (
+            'README.md', 'docs/privacy.md', 'docs/guide.md', 'docs/modules.md', 'docs/security.md'))
+        self.assertNotIn('JOBKIT_', (ROOT / 'README.md').read_text('utf-8'))
         lines = [l for l in readme.splitlines() if 'JOBKIT_' in l]
         self.assertEqual(len(lines), 1, lines)            # the one compatibility line
         self.assertIn('still work', lines[0])

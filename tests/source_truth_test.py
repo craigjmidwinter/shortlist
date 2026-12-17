@@ -63,8 +63,22 @@ class PlanningNotes(unittest.TestCase):
 
 
 class Readme(unittest.TestCase):
+    def test_the_readme_names_exactly_the_sources_that_fetch(self):
+        readme = (ROOT / 'README.md').read_text('utf-8')
+        item = readme[readme.index('- **Network calls happen only when you ask:**'):]
+        item = item[:item.index('\n- ')]
+        js = (ROOT / 'web' / 'sources.js').read_text('utf-8')
+        names = dict(re.findall(r"([a-z0-9_-]+): '([^']+)'", re.search(r'const NAMES = \{(.*?)\};', js, re.S).group(1)))
+        self.assertEqual(set(names), FETCHING)
+        for sid in FETCHING:
+            self.assertIn(names[sid], item, sid)
+        self.assertIn('opt-in Indeed scraper', item)
+        for i in ('Remotive', 'Himalayas', 'RemoteOK', 'Remote OK', 'Arbeitnow', 'Adzuna', 'Who is hiring'):
+            self.assertNotIn(i, readme)
+
     def test_the_source_list_names_exactly_the_wired_providers_and_the_opt_in_scraper(self):
-        item = next(l for l in (ROOT / 'README.md').read_text('utf-8').splitlines() if l.startswith('3. **Enabled sources**'))
+        # the full outbound list moved to docs/privacy.md with the rest of the README's depth
+        item = next(l for l in (ROOT / 'docs' / 'privacy.md').read_text('utf-8').splitlines() if l.startswith('3. **Enabled sources**'))
         named = set(re.findall(r'`([a-z0-9-]+)`', item)) - {'sources.json'}
         self.assertEqual({n for n in named if not n.startswith('scraper-')}, FETCHING)
         self.assertEqual({n for n in named if n.startswith('scraper-')}, {'scraper-' + s for s in SITES})

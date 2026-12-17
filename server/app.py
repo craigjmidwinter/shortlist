@@ -39,7 +39,7 @@ def new_nonce():
 def csp(nonce, page=False):
     """The Content-Security-Policy for one response, with that response's own style nonce (FIX-AUDIT2 #19).
     connect-src is 'self': every provider call is made by the server, never by the browser. Only the app page
-    itself adds https:, for the one browser-side read the README lists (Preview URL for a public template JSON);
+    itself adds https:, for the one browser-side read docs/privacy.md lists (Preview URL for a public template JSON);
     SECURITY.md says why and what limits that read. font-src is data: only: the resume preview carries its embedded
     fonts inline (core/fonts.py), and nothing is fetched for them."""
     connect = "'self' https:" if page else "'self'"

@@ -72,10 +72,11 @@ class States(unittest.TestCase):
             self.assertNotRegex(read(s), r"href: (row|r|p|posting)\.url", s)
 
     def test_the_codex_preset_is_not_called_tools_off(self):
-        for name in ('README.md', 'docs/UX-PASS.md', 'web/app.js'):
+        for name in ('docs/guide.md', 'docs/UX-PASS.md', 'web/app.js'):   # the provider step moved to docs/guide.md
             text = Path(name).read_text('utf-8')
             self.assertNotIn('tools-off', text, name)
             self.assertIn('read-only sandbox', text, name)
+        self.assertNotIn('tools-off', Path('README.md').read_text('utf-8'))
 
     def test_keyboard_map_is_on_the_list_screen(self):
         src = read('triage.js')

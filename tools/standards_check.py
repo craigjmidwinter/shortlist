@@ -17,9 +17,14 @@ def check(root):
         bad.append('CLAUDE.md is not exactly @AGENTS.md')
     if (root / 'README.md').is_file():
         r = (root / 'README.md').read_text('utf-8')
-        for h in ('## Quickstart', '## Outbound calls', '## Limits'):
-            if h not in r:
-                bad.append('README lacks ' + h)
+        # the Quickstart is in the README; Outbound calls and Limits are in it or in the docs page it links, where
+        # the README's depth lives (docs/privacy.md, docs/guide.md)
+        for h, page in (('## Quickstart', None), ('## Outbound calls', 'docs/privacy.md'), ('## Limits', 'docs/guide.md')):
+            if h in r:
+                continue
+            if page and '](%s)' % page in r and (root / page).is_file() and h in (root / page).read_text('utf-8'):
+                continue
+            bad.append('README lacks ' + h)
     if (root / '.github/workflows/ci.yml').is_file():
         ci = (root / '.github/workflows/ci.yml').read_text('utf-8')
         for need in ('leak_scan.py tree', 'leak_scan.py history', 'fleet_scan.py scan', 'fleet_scan.py scope', 'unittest', 'quickstart_check'):

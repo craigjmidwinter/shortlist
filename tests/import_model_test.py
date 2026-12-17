@@ -399,13 +399,13 @@ class Disclosure(unittest.TestCase):
     def test_the_screen_and_the_readme_say_where_the_text_goes(self):
         js = (ROOT / 'web' / 'app.js').read_text('utf-8')
         self.assertIn(import_model.DISCLOSURE, js)
-        self.assertIn(import_model.DISCLOSURE, (ROOT / 'README.md').read_text('utf-8'))
+        self.assertIn(import_model.DISCLOSURE, (ROOT / 'docs' / 'privacy.md').read_text('utf-8'))   # the README's privacy page
         self.assertIn("useModel.disabled = true", js)          # the box starts unticked and unusable until a provider is chosen
         self.assertIn("useProvider ? { 'X-Jobkit-Import': 'provider' } : null", js)
 
     def test_neither_the_provider_page_nor_the_readme_says_no_files_and_both_name_the_import(self):
         js = (ROOT / 'web' / 'app.js').read_text('utf-8')
-        readme = (ROOT / 'README.md').read_text('utf-8')
+        readme = (ROOT / 'docs' / 'privacy.md').read_text('utf-8')   # "What is sent to the provider" moved here
         screen = js[js.index('function providerScreen'):js.index('// ---- reading a resume')]
         self.assertIn("' + IMPORT_DISCLOSURE + '", screen)
         sent = readme[readme.index('## What is sent to the provider'):readme.index('- API: set')]
