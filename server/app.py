@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from core import profile as profile_mod, paths, extract, postings, match, picks, tailor as tailor_mod, provider as provider_mod
 from core import ats_check, render_cover, render_resume, track, fit, fitq, interviews, modules, mailtriage
 from core import bullet_bank, review_lists, workmode, rolefamily, import_model, fact_guard, rankcache, kb_import
-from core import resume_design, resume_style, import_history, coach, appinfo, page_fit
+from core import resume_design, resume_style, import_history, coach, appinfo, page_fit, answer_bullets
 from server import harness, resume_preview
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -247,10 +247,32 @@ def _draft_lines(d):
     return out
 
 
+def _bullet_provider():
+    """The provider that may tighten a bullet's wording, or None: with none set, or one set wrongly, the bullet is the
+    answer's own words."""
+    try:
+        return provider_mod.load()
+    except provider_mod.ProviderConfigError:
+        return None
+
+
+def _answers_list(prof):
+    """The person's answers for the answers list: each with its job's label and, once confirmed, its bullet."""
+    labels = _labels(prof)
+    out = []
+    for a in fitq.user_answers(prof):
+        _where, b = answer_bullets.bullet_of(prof, a.get('id'))
+        out.append(dict(a, role_label=labels.get(a.get('role') or a.get('project') or '', ''),
+                        bullet_id=b['id'] if b else '', bullet=b['text'] if b else ''))
+    return out
+
+
 def _checked_resume(prof, posting, draft):
-    """Recheck saved citations against the current knowledge base before preview or print."""
+    """Recheck saved citations against the current knowledge base before preview or print. A line resting on an
+    answer is taken off first: an answer never prints by itself."""
     if draft is None:
         return prof
+    draft = tailor_mod.without_evidence(draft, prof)
     idx, vocab = tailor_mod._item_index(prof), tailor_mod._vocab(prof)
     deny = fact_guard.deny_list(prof)
     for section, label, text, cites in _draft_lines(draft):
@@ -385,6 +407,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(500, {'error': 'The saved profile file is not valid.', 'errors': e.errors})
         if path == '/api/review-lists':
             return self._send(200, review_lists.load())
+        if path == '/api/answer-bullets':
+            return self._answer_bullets('view', '')
         if path == '/api/picks':
             return self._picks_list()
         if path == '/api/applications':
@@ -586,7 +610,13 @@ class Handler(BaseHTTPRequestHandler):
         m = re.match(r'^/api/interviews/([^/]+)(/delete)?$', path)
         if m:
             return self._interviews('delete' if m.group(2) else 'edit', urllib.parse.unquote(m.group(1)))
-        m = re.match(r'^/api/postings/(.+)/fit/(answer|confirm|undo)$', path)
+        m = re.match(r'^/api/answers/([^/]+)/(bullet-draft|bullet)$', path)
+        if m:
+            return self._answer_bullets(m.group(2), urllib.parse.unquote(m.group(1)))
+        m = re.match(r'^/api/answer-bullets/([^/]+)/undo$', path)
+        if m:
+            return self._answer_bullets('undo', urllib.parse.unquote(m.group(1)))
+        m = re.match(r'^/api/postings/(.+)/fit/(answer|confirm|undo|draft)$', path)
         if m:
             return self._fit(urllib.parse.unquote(m.group(1)), m.group(2))
         m = re.match(r'^/api/postings/(.+)/questions(/skip|/undo)?$', path)
@@ -858,6 +888,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, fit.answer(prof, posting, rid, body.get('answer'), body.get('evidence', ''), pid))
             if action == 'undo':   # reopen a declined question, once
                 return self._send(200, fit.undo(prof, posting, rid, pid))
+            if action == 'draft':   # "Make this a bullet": the proposed wording, nothing saved
+                prop = next((p for p in fit.view(prof, posting, pid)['proposals'] if p['row_id'] == rid), None)
+                if prop is None or prop['kind'] != 'bullet':
+                    return self._send(409, {'error': 'There is no yes answer waiting to become a bullet for that row.'})
+                ev = fit._load().get(pid, {}).get('answers', {}).get(rid, {}).get('evidence') or prop['text']
+                return self._send(200, answer_bullets.draft(prof, rid, _bullet_provider(),
+                                                            answer={'text': ev, 'role': prop['role_id']}))
             added, new = fit.confirm(prof, posting, rid, body.get('text'), body.get('role_id'), pid, body.get('skill'))
             out = fit.view(new, posting, pid)
             out['added'] = added
@@ -894,9 +931,33 @@ class Handler(BaseHTTPRequestHandler):
     def _questions_view(self, prof, posting, pid):
         labels = _labels(prof)
         roles = [{'id': r['id'], 'label': labels.get(r['id'], r['id'])} for r in prof.get('roles') or []]
-        answers = [dict(a, role_label=labels.get(a.get('role') or '', '')) for a in fitq.user_answers(prof)]
-        return {'posting_id': pid, 'questions': fitq.questions(prof, posting, pid), 'answers': answers, 'roles': roles,
-                'declined': fitq.declined(prof, posting, pid), 'max_text': fitq.MAX_TEXT}
+        return {'posting_id': pid, 'questions': fitq.questions(prof, posting, pid), 'answers': _answers_list(prof), 'roles': roles,
+                'declined': fitq.declined(prof, posting, pid), 'max_text': fitq.MAX_TEXT, 'places': answer_bullets.places(prof)}
+
+    def _answer_bullets(self, action, ident):
+        """Answers are evidence; a bullet is what the person confirms from one (core/answer_bullets.py).
+        view: What was added, the answers waiting and the notice. bullet-draft: the proposed wording (with a provider
+        set it may be tightened, and falls back to the answer's own words if the fact guard fails). bullet: confirm.
+        undo: take a confirmed bullet off; the answer stays."""
+        prof = self._picks_profile()
+        if prof is None:
+            return
+        body = self._json_body() if action != 'view' else {}
+        if not isinstance(body, dict):
+            return self._send(400, {'error': 'The request body must be a JSON object.'})
+        try:
+            if action == 'bullet-draft':
+                return self._send(200, answer_bullets.draft(prof, ident, _bullet_provider()))
+            if action == 'bullet':
+                bid, prof = answer_bullets.confirm(prof, ident, body.get('text'), body.get('entry_id') or '')
+                return self._send(200, dict(answer_bullets.view(prof), bullet_id=bid, answers=_answers_list(prof)))
+            if action == 'undo':
+                prof = answer_bullets.undo(prof, ident)
+            self._send(200, dict(answer_bullets.view(prof), answers=_answers_list(prof)))
+        except answer_bullets.BulletError as e:
+            self._send(e.code, {'error': str(e)})
+        except OSError:
+            self._send(500, {'error': 'Could not save the change.'})
 
     def _design_measure(self, prof):
         opts = resume_design.design()
@@ -945,11 +1006,9 @@ class Handler(BaseHTTPRequestHandler):
             if entry is None:   # thin: the one follow-up is open, nothing is saved to the profile yet
                 return self._send(200, out)
             out['saved'] = entry
-            d = tailor_mod.load_draft(pid)
-            if d is not None and entry.get('role'):
-                d = self._refit(tailor_mod.add_answer(d, new, entry['id']), new)
-                tailor_mod.save_draft(d, pid)
-                out['draft'] = self._draft_dict(d, new)
+            # an answer is evidence: it counts toward the fit now, and reaches the resume only as a bullet the person
+            # confirms ("Make this a bullet", core/answer_bullets.py); the draft is not changed here
+            out['bullet'] = answer_bullets.draft(new, entry['id'])
             self._send(200, out)
         except fitq.QuestionError as e:
             self._send(e.code, {'error': str(e)})
@@ -972,20 +1031,18 @@ class Handler(BaseHTTPRequestHandler):
                 moved = before is not None and (before.get('role') or '') != (entry.get('role') or '')
             else:
                 new, entry, moved = fitq.delete_answer(prof, aid), None, True
-            for dpid, d in tailor_mod.all_drafts():
+            for dpid, d in tailor_mod.all_drafts():   # a draft made before answers became evidence follows the edit
                 nd, changed = tailor_mod.sync_answer(d, aid, None if moved else entry['text'])
-                if moved and entry is not None and dpid == body.get('posting_id'):
-                    nd, changed = self._refit(tailor_mod.add_answer(nd, new, aid), new), True
                 if changed:
                     tailor_mod.save_draft(nd, dpid)
-            self._send(200, {'ok': True, 'answer': entry,
-                             'answers': [dict(a, role_label=_labels(new).get(a.get('role') or '', '')) for a in fitq.user_answers(new)]})
+            self._send(200, {'ok': True, 'answer': entry, 'answers': _answers_list(new)})
         except fitq.QuestionError as e:
             self._send(e.code, {'error': str(e)})
         except OSError:
             self._send(500, {'error': 'Could not save the change.'})
 
     def _draft_dict(self, d, prof):
+        d = tailor_mod.without_evidence(d, prof)   # the draft as it prints: a line resting on an answer is listed as trimmed
         out = d.to_dict()
         out['labels'] = _labels(prof)
         out['report'] = tailor_mod.report(d, prof)
@@ -1330,6 +1387,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(404, {'error': 'There is no draft for that posting yet.'})
         self._json_body()
         tpl = resume_design.design()['cover_layout']
+        d = tailor_mod.without_evidence(d, prof)   # an answer never prints by itself, in the cover note either
         try:
             idx, vocab = tailor_mod._item_index(prof), tailor_mod._vocab(prof)
             deny = fact_guard.deny_list(prof)

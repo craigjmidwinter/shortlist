@@ -126,11 +126,66 @@ def _item_index(profile):
         idx[pr['id']] = {'text': ptext, 'role': None, 'kind': 'project', 'flagship': False}
         for b in pr.get('bullets') or []:
             idx[b['id']] = {'text': (b.get('text') or '') + ' ' + ptext, 'role': None, 'kind': 'project-bullet', 'flagship': False}
+            if is_answer_line(b):
+                idx[b['id']]['evidence'] = True
     for r in profile.get('roles') or []:
         extra = ' '.join([str(t) for t in r.get('previous_titles') or []] + [str(r.get('url') or '')]).strip()
         if extra:
             idx[r['id']]['text'] += ' ' + extra
     return idx
+
+
+# ---- answers are evidence (core/answer_bullets.py) ---------------------------------------------------------
+
+EVIDENCE_REASON = 'it rests on an answer, which is evidence only: make it a bullet to print it'
+
+
+def is_answer_line(b):
+    """A project line Common gaps wrote before answers became evidence: the person's words, never confirmed as a
+    bullet. It counts toward the fit like an answer and, like an answer, it never prints."""
+    return isinstance(b, dict) and b.get('source') == 'you' and not b.get('answer')
+
+
+def evidence_ids(profile):
+    """Ids a printed line may never cite: every answer, and every unconfirmed answer line on a project."""
+    out = {a.get('id') for a in profile.get('answers') or [] if isinstance(a, dict) and a.get('id')}
+    out.update(b.get('id') for pr in profile.get('projects') or [] for b in pr.get('bullets') or [] if is_answer_line(b))
+    return out
+
+
+def without_evidence(draft, profile):
+    """A copy of the draft without any line that cites an answer: a draft made before answers became evidence
+    stops printing them. Each removal is named in `trimmed`."""
+    ev = evidence_ids(profile)
+    d = Draft.from_dict(draft.to_dict())
+
+    def bad(x):
+        return bool(ev.intersection(x.get('cites') or []))
+    for r in d.roles:
+        gone = [b for b in r['bullets'] if bad(b)]
+        if gone:
+            r['bullets'] = [b for b in r['bullets'] if not bad(b)]
+            d.trimmed.extend({'text': b['text'], 'reason': EVIDENCE_REASON} for b in gone)
+    d.roles = [r for r in d.roles if r['bullets'] or r.get('compact')]
+    if bad(d.summary):
+        d.trimmed.append({'text': d.summary.get('text') or '', 'reason': EVIDENCE_REASON})
+        d.summary = {'text': '', 'cites': []}
+    paras = []
+    for c in d.cover:
+        sents = c.get('sentences') or [{'text': c.get('text') or '', 'cites': c.get('cites') or []}]
+        kept = [x for x in sents if not bad(x)]
+        if len(kept) != len(sents):
+            d.trimmed.extend({'text': x['text'], 'reason': EVIDENCE_REASON} for x in sents if bad(x))
+            if not kept:
+                continue
+            cites = []
+            for x in kept:
+                cites.extend(i for i in x.get('cites') or [] if i not in cites)
+            c = {'text': ' '.join(x['text'] for x in kept), 'cites': cites, 'sentences': kept}
+        paras.append(c)
+    d.cover = paras
+    d.added = [x for x in d.added if not bad(x)]
+    return d
 
 
 def edu_label(e):
@@ -158,12 +213,7 @@ def _items_text(profile):
         lines.append('[%s] ROLE: %s, %s (%s)' % (r['id'], r.get('title') or '', r.get('company') or '', when))
         for b in r.get('bullets') or []:
             lines.append('  [%s] BULLET: %s' % (b['id'], b.get('text') or ''))
-        for a in profile.get('answers') or []:
-            if a.get('role') == r['id'] and (a.get('text') or '').strip():
-                lines.append('  [%s] BULLET (in your own words, from a fit question): %s' % (a['id'], a['text']))
-    for a in profile.get('answers') or []:
-        if not a.get('role') and (a.get('text') or '').strip():
-            lines.append('[%s] ANSWER: %s' % (a['id'], a['text']))
+    # answers are evidence, never resume copy: they are not offered to the model (core/answer_bullets.py)
     for s in profile.get('skills') or []:
         lines.append('[%s] SKILL: %s' % (s['id'], s.get('name') or ''))
     for e in profile.get('education') or []:
@@ -251,8 +301,9 @@ def _has_term(text, term):
     return re.search(r'(?<![\w+#.])' + re.escape(term) + r'(?![\w+#])', text, re.I) is not None
 
 
-def check_line(text, cites, profile, idx, vocab, posting):
-    """Return a reason string if the line must be rejected, else ''."""
+def check_line(text, cites, profile, idx, vocab, posting, evidence_ok=False):
+    """Return a reason string if the line must be rejected, else ''. A line that will print may not cite an answer
+    (answers are evidence only); evidence_ok is for words that never print (an answer itself, a practice story)."""
     if not text:
         return 'the line is empty'
     if not cites:
@@ -260,6 +311,8 @@ def check_line(text, cites, profile, idx, vocab, posting):
     missing = [c for c in cites if c not in idx]
     if missing:
         return 'it cites an id that is not in the profile: %s' % ', '.join(missing)
+    if not evidence_ok and any(idx[c]['kind'] == 'answer' or idx[c].get('evidence') for c in cites):
+        return EVIDENCE_REASON
     cited = ' \n'.join(idx[c]['text'] for c in cites)
     allowed = [cited, posting.get('company', ''), posting.get('title', '')]
     problems = fact_guard.check_lines([text], fact_guard.Sources(allowed))
@@ -520,8 +573,8 @@ def shown_projects(draft, profile):
     for pr in profile.get('projects') or []:
         if _same_text(pr.get('name')) in employers:
             continue
-        bl = [b for b in pr.get('bullets') or [] if b.get('id') not in cut]
-        if bl or not pr.get('bullets'):
+        bl = [b for b in pr.get('bullets') or [] if b.get('id') not in cut and not is_answer_line(b)]
+        if bl or not [b for b in pr.get('bullets') or [] if not is_answer_line(b)]:
             out.append(dict(pr, bullets=bl))
     return out
 
@@ -538,30 +591,6 @@ def user_answers(profile, role_id=None):
     """Answers the person wrote to fit questions (source "you"), with text; only those of one job when given."""
     return [a for a in profile.get('answers') or [] if a.get('source') == 'you' and (a.get('text') or '').strip()
             and (role_id is None or a.get('role') == role_id)]
-
-
-ANSWER_REASON = 'your answer to a fit question, as you wrote it'
-
-
-def add_answer(draft, profile, aid):
-    """A copy of the draft with the answer `aid` placed under its job, word for word and cited by its id, after the
-    flagship bullets. An answer with no job, or one already cited, changes nothing."""
-    d = Draft.from_dict(draft.to_dict())
-    a = next((x for x in user_answers(profile) if x['id'] == aid), None)
-    if a is None or not a.get('role') or any(aid in (b.get('cites') or []) for r in d.roles for b in r['bullets']):
-        return d
-    if fact_guard.deny_match(a['text'], fact_guard.deny_list(profile)):
-        return d
-    role = next((r for r in d.roles if r['role_id'] == a['role']), None)
-    if role is None:
-        order = [r['id'] for r in profile.get('roles') or []]
-        role = {'role_id': a['role'], 'bullets': []}
-        at = sum(1 for r in d.roles if r['role_id'] in order and order.index(r['role_id']) < order.index(a['role']))
-        d.roles.insert(at, role)
-    at = sum(1 for b in role['bullets'] if b.get('flagship'))
-    role['bullets'].insert(at, {'text': a['text'], 'cites': [aid], 'flagship': False})
-    d.added.append({'text': a['text'], 'cites': [aid], 'kind': 'answer', 'reason': ANSWER_REASON})
-    return d
 
 
 def sync_answer(draft, aid, new_text=None):
@@ -653,15 +682,15 @@ def fill_candidates(draft, profile):
                 newest[k] = (_newness(r), r['id'])
     ranked = []
     for i, r in enumerate(profile.get('roles') or []):
-        own = [{'id': a['id'], 'text': a['text'], 'flagship': False, 'answer': True} for a in user_answers(profile, r['id'])]
-        free = [b for b in own + list(r.get('bullets') or []) if b['id'] not in cited and (b.get('text') or '').strip()
+        # a confirmed answer-bullet is an ordinary bullet here; an answer itself is never a candidate
+        free = [b for b in list(r.get('bullets') or []) if b['id'] not in cited and (b.get('text') or '').strip()
                 and not fact_guard.deny_match(b['text'], deny) and _same_text(b['text']) not in shown
                 and newest.get(_same_text(b['text']), (None, r['id']))[1] == r['id']]
         def strength(b):
             t = b.get('text') or ''
             weak = 1 if (_GENERIC.match(t) and not re.search(r'\d', t)) else 0
             return (weak, -_strength({'text': t}, ask))
-        free.sort(key=lambda b: (not b.get('flagship'), not b.get('answer'), strength(b)))   # sort is stable: profile order breaks ties
+        free.sort(key=lambda b: (not b.get('flagship'), strength(b)))   # sort is stable: profile order breaks ties
         for k, b in enumerate(free):
             ranked.append(((have.get(r['id'], 0) + k) + 0.5 * i, i, k, r['id'], b))
     ranked.sort(key=lambda x: x[:3])
@@ -774,7 +803,7 @@ def fill_to_target(draft, profile, max_pages, pages, template='classic'):
         for project in profile.get('projects') or []:
             for bullet in project.get('bullets') or []:
                 text = bullet.get('text') or ''
-                if (bullet['id'] in fitted.projects_cut and not fact_guard.deny_match(text, deny)
+                if (bullet['id'] in fitted.projects_cut and not is_answer_line(bullet) and not fact_guard.deny_match(text, deny)
                         and not check_line(text, [bullet['id']], profile, idx, vocab, {})):
                     candidates.append(('project', None, bullet))
     roles = sorted(profile.get('roles') or [], key=lambda r: (not r.get('end'), r.get('start') or ''), reverse=True)
@@ -1195,6 +1224,7 @@ def _role_label(role, sources):
 def draft_to_profile(draft, profile):
     """A profile-shaped dict holding only the draft's chosen items, ready for render_resume.render_html.
     Draft text replaces profile text; each bullet's data-item id is its first cited bullet id."""
+    draft = without_evidence(draft, profile)   # an answer never prints by itself
     out = {'schema_version': profile.get('schema_version', 1), 'contact': copy.deepcopy(profile.get('contact') or {}),
            'summary': draft.summary.get('text') or profile.get('summary') or '', 'roles': [], 'skills': [], 'education': []}
     if profile.get('deny'):
@@ -1250,7 +1280,6 @@ def report(draft, profile):
     used = {c for r in draft.roles for b in r['bullets'] for c in b['cites']}
     in_draft = {r['role_id'] for r in draft.roles if r['bullets'] or r.get('compact')}
     texts = {b['id']: b.get('text') or '' for r in profile.get('roles') or [] for b in r.get('bullets') or []}
-    texts.update({a['id']: a['text'] for a in user_answers(profile)})
     gone = {x['id'] for x in render_resume.left_out(profile)} | {x['id'] for x in render_resume.stripped(profile)}
     trimmed = {t['text']: t['reason'] for t in draft.trimmed}
     omitted = []

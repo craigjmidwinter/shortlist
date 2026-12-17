@@ -275,12 +275,7 @@
 
   const routes = {};
   function route(name, fn) { routes[name] = fn; }
-  function parseHash(h) {
-    const parts = String(h === undefined ? location.hash : h).replace(/^#\/?/, '').split('/');
-    let arg = parts.slice(1).join('/');
-    try { arg = decodeURIComponent(arg); } catch (e) { /* keep as written */ }
-    return { name: parts[0] || 'new', arg: arg };
-  }
+  function parseHash(h) { return L.parseHash(h === undefined ? location.hash : h); }
   function go(name, arg) {
     const h = '#/' + name + (arg ? '/' + encodeURIComponent(arg) : '');
     if (location.hash === h) render(); else location.hash = h;
@@ -731,8 +726,16 @@
             ? [el('label', { 'class': 'field' }, [el('span', { text: 'New bullet' }), text]),
                el('label', { 'class': 'field' }, [el('span', { text: 'Skill to add, in your own words (optional; leave empty to add none)' }), skill])]
             : [el('label', { 'class': 'field' }, [el('span', { text: 'New skill, in your own words' }), skill])];
+          // the provider may tighten the wording; it is used only if the fact guard passes (core/answer_bullets.py)
+          const tighten = pr.kind === 'bullet' && JK.state.provider && JK.state.provider.kind && JK.state.provider.kind !== 'off'
+            ? el('button', { type: 'button', 'class': 'small fit-draft', text: 'Tighten the wording', onclick: async function () {
+              const r = await api('POST', base + '/draft', { row_id: pr.row_id });
+              if (!r.ok) { msg.className = 'caution'; msg.textContent = r.body.error || 'Could not draft that.'; return; }
+              text.value = r.body.text;
+              msg.className = 'muted'; msg.textContent = r.body.by === 'provider' ? 'Drafted by your provider: check it.' : 'Kept your words: ' + (r.body.fallback || 'no change') + '.';
+            } }) : null;
           kids.push(el('div', { 'class': 'fit-proposal', 'data-row': pr.row_id }, [
-            el('p', { text: 'Add to your profile? Nothing is added until you confirm. For: ' + pr.requirement })].concat(fields).concat([
+            el('p', { text: 'Make this a bullet? Your answer counts toward the fit now; it is printed only as a bullet you confirm. For: ' + pr.requirement })].concat(fields).concat(tighten ? [tighten] : []).concat([
             el('p', {}, [el('button', { type: 'button', 'class': 'fit-confirm', text: 'Confirm: add to profile', onclick: async function () {
               const r = await api('POST', base + '/confirm', { row_id: pr.row_id, text: text.value, skill: skill.value });
               if (!r.ok) { msg.className = 'caution'; msg.textContent = r.body.error || 'Could not add that.'; return; }
@@ -1174,6 +1177,40 @@
   route('modules', modulesScreen);
   route('mail', mailScreen);
 
+  /** "Make this a bullet": an answer is evidence and never prints by itself. This drafts one bullet from it (the
+      answer's own words, or the provider's tighter wording when it passes the fact guard), lets the person edit it
+      and choose the job or project, and adds it only on confirm. The one path for every loop (core/answer_bullets.py).
+      a: {id, text}; places: [{id, label}]; done(body) after confirm. Every text is set with textContent. */
+  function makeBullet(a, places, done) {
+    const box = el('div', { 'class': 'make-bullet', 'data-answer': a.id });
+    const msg = el('p', { 'class': 'inline-error', role: 'alert', hidden: 'hidden' });
+    const start = button('Make this a bullet', { 'class': 'small make-bullet-start' }, function () {
+      action(start, { busy: 'Drafting…', host: msg, timeout: 120000,
+        run: function (sig) { return api('POST', '/api/answers/' + encodeURIComponent(a.id) + '/bullet-draft', {}, sig); },
+        done: function (d) {
+          box.textContent = '';
+          const ta = el('textarea', { rows: '2', 'class': 'make-bullet-text', maxlength: '300', 'aria-label': 'The bullet, in your words' });
+          ta.value = d.text;
+          const sel = el('select', { 'class': 'make-bullet-place', 'aria-label': 'Which job or project it goes under' },
+            [el('option', { value: '', text: 'Choose the job or project' })].concat((places || []).map(function (p) { return el('option', { value: p.id, text: p.label }); })));
+          sel.value = d.target || '';
+          const ok = button('Confirm: add this bullet', { 'class': 'primary small make-bullet-confirm' }, function () {
+            action(ok, { busy: 'Adding…', host: msg,
+              run: function (sig) { return api('POST', '/api/answers/' + encodeURIComponent(a.id) + '/bullet', { text: ta.value, entry_id: sel.value }, sig); },
+              done: function (b) { announce('Bullet added to your profile.'); done(b); } });
+          });
+          box.appendChild(el('p', { 'class': 'muted', text: d.by === 'provider' ? 'Drafted by your provider from your answer. Edit it, then confirm.'
+            : 'Your answer as one bullet. Edit it, then confirm.' + (d.fallback ? ' (The provider\'s wording was not used: ' + d.fallback + '.)' : '') }));
+          box.appendChild(ta); box.appendChild(sel);
+          box.appendChild(el('p', { 'class': 'actions' }, [ok, button('Cancel', { 'class': 'small' }, function () { box.textContent = ''; box.appendChild(start); box.appendChild(msg); })]));
+          box.appendChild(msg);
+        } });
+    });
+    box.appendChild(start); box.appendChild(msg);
+    return box;
+  }
+
+  JK.makeBullet = makeBullet;
   JK.el = el; JK.show = show; JK.field = field; JK.api = api; JK.post = post; JK.action = action; JK.button = button;
   JK.skeleton = skeleton; JK.errorBox = errorBox; JK.showError = showError; JK.clearError = clearError; JK.announce = announce;
   JK.store = store; JK.route = route; JK.go = go; JK.on = on; JK.emit = emit; JK.loadList = loadList; JK.rowById = rowById;

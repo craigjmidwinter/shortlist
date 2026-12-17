@@ -403,7 +403,8 @@ def check_story(text, cites, profile, deny, posting):
     that exist, bring in no number, name, credential, skill or employer its cited items do not hold
     (tailor.check_line, the tailoring fact check), and match nothing on the deny list."""
     why = tailor.check_line(text, cites, profile or {}, tailor._item_index(profile or {}), tailor._vocab(profile or {}),
-                            {'company': posting.get('company') or '', 'title': posting.get('title') or ''})
+                            {'company': posting.get('company') or '', 'title': posting.get('title') or ''},
+                            evidence_ok=True)   # a practice story is spoken, never printed: it may rest on an answer
     if why:
         return why
     if _denied(text, deny):

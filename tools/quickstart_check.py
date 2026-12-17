@@ -6,7 +6,7 @@ port, checks /api/health and that the first page is the onboarding host, then st
   python3 tools/quickstart_check.py            check HEAD of this repo
   python3 tools/quickstart_check.py --control  delete one quickstart line from a scratch copy; must print FAIL
 """
-import json, os, re, shutil, signal, socket, subprocess, sys, tempfile, time, urllib.error, urllib.request
+import contextlib, json, os, re, shutil, signal, socket, subprocess, sys, tempfile, threading, time, urllib.error, urllib.request
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -112,7 +112,8 @@ def check(control):
         cmd = cmds[-1]
         port = free_port()
         env = dict(os.environ, SHORTLIST_PORT=str(port), SHORTLIST_DATA=str(tmp / 'data'))
-        proc = launch(cmd, clone, env)
+        with held():   # a signal right after the server starts waits until `proc` is set, so finally can stop it
+            proc = launch(cmd, clone, env)
         base = 'http://127.0.0.1:%d' % port
         end = time.time() + 30
         while time.time() < end and get(base + '/api/health')[0] is None:
@@ -135,17 +136,44 @@ def check(control):
             return 'first page is not the onboarding host'
         return None
     finally:   # every exit path, a return, an exception or a signal (see main): the server and its children end
-        if proc:
-            stop(proc)
-        rmtree(tmp)
+        with held():   # a second signal during cleanup waits until the cleanup is done
+            if proc:
+                stop(proc)
+            rmtree(tmp)
+
+
+EXIT_SIGNALS = ('SIGTERM', 'SIGHUP', 'SIGINT')
 
 
 def _exit_on_signal(signum, _frame):
     raise SystemExit(128 + signum)   # unwinds through check()'s finally, which stops the server's process group
 
 
+@contextlib.contextmanager
+def held():
+    """While inside, an exit signal (see main) is noted instead of raised; on leaving, the first one noted is
+    raised. Used where an interruption would leave the server running: just after it starts, before its handle is
+    kept, and while it is being stopped. A no-op where main's handlers are not installed or off the main thread."""
+    names = [n for n in EXIT_SIGNALS if hasattr(signal, n)]
+    if threading.current_thread() is not threading.main_thread():
+        yield
+        return
+    noted, saved = [], {}
+    for n in names:
+        sig = getattr(signal, n)
+        if signal.getsignal(sig) is _exit_on_signal:
+            saved[sig] = signal.signal(sig, lambda signum, _f: noted.append(signum))
+    try:
+        yield
+    finally:
+        for sig, h in saved.items():
+            signal.signal(sig, h)
+        if noted:
+            raise SystemExit(128 + noted[0])
+
+
 def main():
-    for name in ('SIGTERM', 'SIGHUP', 'SIGINT'):
+    for name in EXIT_SIGNALS:
         if hasattr(signal, name):
             signal.signal(getattr(signal, name), _exit_on_signal)
     control = '--control' in sys.argv

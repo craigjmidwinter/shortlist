@@ -596,9 +596,9 @@
 
     const gapBtn = button('Common gaps', { 'class': 'small' }, function () {
       const ids = visible.filter(r => r.state !== 'skipped').map(r => r.posting_id);
-      const panel = el('div'), note = el('p', { role: 'status' });
+      const panel = el('div'), note = el('p', { role: 'status' }), made = el('div', { 'class': 'gap-make-bullet' });
       const box = el('dialog', { 'aria-label': 'Common gaps' }, [
-        el('h2', { text: 'Common gaps' }), note, panel,
+        el('h2', { text: 'Common gaps' }), note, made, panel,
         button('Close', {}, () => box.close())
       ]);
       document.body.appendChild(box);
@@ -693,6 +693,12 @@
               JK.loadList();
               note.textContent = result.improved.length ? 'Fit improved for ' + result.improved.map(x =>
                 [x.title, x.company].filter(Boolean).join(' at ') + ' (' + x.id + ') ' + x.before + ' → ' + x.after).join(', ') : 'Saved. No fit scores increased.';
+              // the answer is evidence: it prints only as a bullet made from it and confirmed
+              made.textContent = '';
+              if (result.saved) made.appendChild(JK.makeBullet(result.saved, result.places || [], function (b) {
+                made.textContent = ''; made.appendChild(el('p', { 'class': 'muted', text: 'Bullet added to your profile.' }));
+                if (b && b.answers) JK.loadList();
+              }));
             } else note.textContent = 'Recorded.';
             load();
           } });

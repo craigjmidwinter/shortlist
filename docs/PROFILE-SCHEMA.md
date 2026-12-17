@@ -29,14 +29,14 @@ Code: `core/profile.py`. Example: `fixtures/robin-profile.json` (invented).
 | `contact` | object | `name`, `email`, `phone`, `location` (text), `links` (list of text) |
 | `summary` | text | |
 | `roles[]` | object | `id`, `company`, `title`, `start`, `end` (empty means current), `location`, `bullets[]` |
-| `roles[].bullets[]` | object | `id`, `text`, `flagship` (true or false) |
+| `roles[].bullets[]` | object | `id`, `text`, `flagship` (true or false); optional `answer` and `added` on a bullet you confirmed from an answer |
 | `skills[]` | object | `id`, `name`, `category` |
 | `education[]` | object | `id`, `school`, `degree`, `start`, `end` |
 | `stories[]` | object | `id`, `title`, `text`, `tags` (list of text) |
-| `answers[]` | object | `id`, `question`, `text`; optional `role` (a role id, or empty), `requirement`, `source`, `added`, `state` (`complete`, or `partial` when you chose "That's all I have" or the one follow-up left something unnamed). A fit question on a pick saves your answer here with `source` `"you"`: the text is exactly what you typed (with your follow-up, if one was asked), and with a `role` it can be placed on a resume under that job, word for word and cited by its id |
+| `answers[]` | object | `id`, `question`, `text`; optional `role` (a role id, or empty), `requirement`, `source`, `added`, `state` (`complete`, or `partial` when you chose "That's all I have" or the one follow-up left something unnamed). optional `project` (a project id, for an answer Common gaps tied to a project). A fit question saves your answer here with `source` `"you"`: the text is exactly what you typed (with your follow-up, if one was asked). An answer is evidence: it counts toward the fit at once and never prints by itself. It reaches a resume only as a bullet you confirm ("Make this a bullet"), which joins the role or project as an ordinary bullet with `answer` (the answer's id) and `added` (the day) |
 | `headlines[]` | object | optional. `id`, `text`: short positioning lines you write, such as "Staff platform engineer". One is shown under your name; tailoring picks the one that fits the posting and cites it. Never an employer's name |
 | `competencies[]` | object | optional. `id`, `text`: a short list of strength areas, shown as one line after the summary |
-| `projects[]` | object | optional. `id`, `name`, `url`, `bullets[]` (`id`, `text`): shown as a Projects section |
+| `projects[]` | object | optional. `id`, `name`, `url`, `bullets[]` (`id`, `text`; optional `source`, `answer`, `added`): shown as a Projects section. A line with `source` `"you"` and no `answer` is an answer Common gaps saved before answers became evidence: it counts toward the fit and does not print until you make it a bullet |
 | `education[].location`, `education[].status` | text | optional. Where the school is, and a status such as "incomplete", printed after the program |
 | `deny[]` | list of text | optional. Phrases you say are not true of you. A line that contains one is never imported, tailored in or printed, and each one stripped is reported |
 | `roles[].previous_titles` | list of text | optional. Earlier titles at the same employer, shown in brackets after the title ("prev. …") |

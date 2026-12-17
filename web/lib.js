@@ -529,11 +529,19 @@
     return out;
   }
 
+  /** The hash router's reading of a location hash: '#/name/arg' -> {name, arg}; no name is the New screen. */
+  function parseHash(h) {
+    const parts = String(h || '').replace(/^#\/?/, '').split('/');
+    let arg = parts.slice(1).join('/');
+    try { arg = decodeURIComponent(arg); } catch (e) { /* keep as written */ }
+    return { name: parts[0] || 'new', arg: arg };
+  }
+
   function reviewLines(unplaced) {
     return list(unplaced).filter(u => u.section !== 'Bullet bank');
   }
 
-  return { reviewLines: reviewLines, webLink: webLink, familyLabel: familyLabel, placeBullet: placeBullet, MODES: MODES, MODE_LABEL: MODE_LABEL, clone: clone, splitList: splitList, parseTime: parseTime, ageDays: ageDays,
+  return { parseHash: parseHash, reviewLines: reviewLines, webLink: webLink, familyLabel: familyLabel, placeBullet: placeBullet, MODES: MODES, MODE_LABEL: MODE_LABEL, clone: clone, splitList: splitList, parseTime: parseTime, ageDays: ageDays,
            ageLabel: ageLabel, agoLabel: agoLabel, defaultFilters: defaultFilters, cleanFilters: cleanFilters, salaryOf: salaryOf,
            applyFilters: applyFilters, activeCount: activeCount, facetCounts: facetCounts, splitNew: splitNew, sortRows: sortRows,
            money: money, runAction: runAction, readSources: readSources, parseBoardList: parseBoardList, allIds: allIds, newId: newId,

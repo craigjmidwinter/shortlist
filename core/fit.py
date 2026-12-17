@@ -22,7 +22,7 @@ import tempfile
 from datetime import date
 from pathlib import Path
 
-from . import answer_shape as shape, fact_guard, match, paths, profile as profile_mod
+from . import answer_bullets, answer_shape as shape, fact_guard, match, paths, profile as profile_mod
 from .tailor import trim_to_pages   # the one shared trim order (tailor, fill, export); exported here for callers
 
 STATUSES = ('evidenced', 'partial', 'plausible', 'absent')
@@ -213,7 +213,7 @@ def proposal(profile, row, answer):
     terms = [t for t in vocab if match._term_rx(t).search(row['requirement'])]
     have = {(s.get('name') or '').lower() for s in profile.get('skills') or []}
     hint = next((t for t in terms if t not in have), None)
-    text = answer.get('evidence', '')
+    text = answer_bullets.trim(answer.get('evidence', ''))   # the no-model draft: the person's words as one bullet
     # skill_hint is the posting's wording, shown only as a placeholder: a skill is added only if the person types it
     if role_id:
         return {'kind': 'bullet', 'role_id': role_id, 'text': text, 'skill_hint': hint or ''}
@@ -369,11 +369,19 @@ def confirm(profile, posting, row_id_, text=None, role_id=None, pid=None, skill=
     taken = set(profile_mod.all_ids(new))
     added = []
     if prop['kind'] == 'bullet':
-        role = next(r for r in new['roles'] if r.get('id') == prop['role_id'])
-        bid = _new_id(role['id'] + '-b', taken)
-        taken.add(bid)
-        role.setdefault('bullets', []).append({'id': bid, 'text': prop['text'], 'flagship': False})
+        # the one path from an answer to a bullet (core/answer_bullets.py): the yes answer is kept as evidence in the
+        # answers list, and the sentence the person confirmed joins the role, citing it
+        aid = _new_id('ans-', taken)
+        new.setdefault('answers', []).append({
+            'id': aid, 'question': 'Have you done this? ' + req if req else 'Fit check', 'text': a.get('evidence') or prop['text'],
+            'role': prop['role_id'], 'requirement': req, 'source': 'you', 'added': date.today().isoformat(), 'state': _state(a)})
+        try:
+            bid = answer_bullets.add(new, aid, prop['text'], prop['role_id'])
+        except answer_bullets.BulletError as e:
+            raise FitError(str(e), e.code)
+        taken.update((aid, bid))
         added.append(bid)
+        a['answer_id'] = aid
     if typed and not any((s.get('name') or '').lower() == typed.lower() for s in new.get('skills') or []):
         sid = _new_id('skill-fit-', taken)
         new.setdefault('skills', []).append({'id': sid, 'name': typed, 'category': ''})

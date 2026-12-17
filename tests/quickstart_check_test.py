@@ -1,5 +1,5 @@
 """tools/quickstart_check.py stops the server it started, and the server's children, on every exit path: a pass, a
-failed check, an exception, and a signal to the checker. A stand-in server (a shell that starts a child, like
+failed check, an exception, a signal to the checker, a second TERM during cleanup and a signal right after launch. A stand-in server (a shell that starts a child, like
 `npm start` -> sh -> python3 server/app.py) records its child's pid; each test then asserts no process is left."""
 try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
     from tests import isolation  # noqa: F401
@@ -127,6 +127,67 @@ class StopsEverything(unittest.TestCase):
         time.sleep(0.5)   # the checker is now waiting on the stand-in server
         checker.send_signal(signal.SIGTERM)
         self.assertEqual(checker.wait(30), 128 + signal.SIGTERM)
+        self.assert_all_gone(pids)
+
+    def checker(self, body):
+        """A checker process with main's signal handlers, running check() against the stand-in server; `body` is
+        extra setup run before check()."""
+        script = textwrap.dedent('''
+            import os, sys, time
+            sys.path.insert(0, %r)
+            import quickstart_check as qc
+            from unittest import mock
+            real = qc.launch
+            for name in qc.EXIT_SIGNALS:
+                qc.signal.signal(getattr(qc.signal, name), qc._exit_on_signal)
+            def slow(url, headers=None):
+                time.sleep(120)
+            launch = lambda cmd, cwd, env: real(%r, cwd, env)
+        ''') % (str(ROOT / 'tools'), self.cmd) + textwrap.dedent(body) + textwrap.dedent('''
+            with mock.patch.object(qc, 'launch', launch), mock.patch.object(qc, 'get', slow):
+                qc.check(False)
+        ''')
+        proc = subprocess.Popen([sys.executable, '-c', script], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.leftover.append(proc.pid)
+        return proc
+
+    def test_a_second_term_during_cleanup_still_stops_everything(self):
+        # the child ignores TERM, so cleanup waits out the grace and then KILLs: the second TERM lands in that wait
+        stubborn = CHILD.replace('time.sleep(120)"]', 'import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(120)"]')
+        self.cmd = '%s -c %s %s' % (sys.executable, _q(stubborn), self.pids)
+        mark = self.pids.with_name('stopping')
+        proc = self.checker('''
+            orig = qc.stop
+            def stop(p, grace=3):
+                open(%r, 'w').write('1')
+                return orig(p, grace)
+            qc.stop = stop
+        ''' % str(mark))
+        pids = self.started()
+        time.sleep(0.5)
+        proc.send_signal(signal.SIGTERM)
+        end = time.time() + 20
+        while not mark.exists() and time.time() < end:
+            time.sleep(0.05)
+        self.assertTrue(mark.exists(), 'cleanup never started')
+        time.sleep(0.3)
+        proc.send_signal(signal.SIGTERM)   # the second TERM, while the group is being stopped
+        self.assertEqual(proc.wait(30), 128 + signal.SIGTERM)
+        self.assert_all_gone(pids)
+
+    def test_a_signal_right_after_launch_still_stops_everything(self):
+        # the signal arrives the moment the server is up, before check() has kept its handle
+        proc = self.checker('''
+            def launch(cmd, cwd, env):
+                p = real(%r, cwd, env)
+                end = time.time() + 20
+                while time.time() < end and not (os.path.exists(%r) and len(open(%r).read().split()) == 2):
+                    time.sleep(0.05)
+                os.kill(os.getpid(), qc.signal.SIGTERM)
+                return p
+        ''' % (self.cmd, str(self.pids), str(self.pids)))
+        pids = self.started()
+        self.assertEqual(proc.wait(30), 128 + signal.SIGTERM)
         self.assert_all_gone(pids)
 
 

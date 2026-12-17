@@ -27,7 +27,7 @@ import json
 import re
 from datetime import date
 
-from . import answer_shape as shape, bullet_bank, fact_guard, fit, match, profile as profile_mod, tailor
+from . import answer_bullets, answer_shape as shape, bullet_bank, fact_guard, fit, match, profile as profile_mod, tailor
 
 MAX_QUESTIONS = 5
 MAX_TEXT = 300
@@ -305,7 +305,9 @@ def common_question(profile, ranked):
 
 
 def _attach(profile, body, requirement, status=None):
-    """A role answer uses the existing answer list. A project bullet is its own citable KB item."""
+    """Save the answer in the answers list, tied to the role or project chosen (a new one if asked for). It is
+    evidence: it counts toward the fit at once and becomes a resume bullet only when the person confirms one
+    (core/answer_bullets.py). Returns (new profile, answer id)."""
     new = json.loads(json.dumps(profile))
     text = _clean(body.get('text'))
     if body.get('impact'):
@@ -331,20 +333,20 @@ def _attach(profile, body, requirement, status=None):
         target = target_id
     aid = _new_id(set(profile_mod.all_ids(new)))
     project = next((p for p in new.get('projects', []) if p['id'] == target), None)
-    if project:
-        project['bullets'].append(dict(id=aid, text=text, source=SOURCE))
-    else:
-        if not target:
-            raise QuestionError('Choose a role or project.')
-        _check(new, text, target)
-        new['answers'].append(dict(id=aid, text=text, source=SOURCE, role=target, added=date.today().isoformat(),
-                                   question='Have you done this? ' + requirement if requirement else 'Linked bullet',
-                                   requirement=requirement, **({'state': status} if status else {})))
-    why = tailor.check_line(text, [aid], new, tailor._item_index(new), tailor._vocab(new), {})
+    if not target:
+        raise QuestionError('Choose a role or project.')
+    # an answer is evidence: it is kept in the answers list, tied to its job or project, and becomes a resume
+    # bullet only when the person confirms one (core/answer_bullets.py)
+    _check(new, text, '' if project else target)
+    new.setdefault('answers', []).append(dict(
+        id=aid, text=text, source=SOURCE, role='' if project else target, added=date.today().isoformat(),
+        question='Have you done this? ' + requirement if requirement else 'Linked bullet', requirement=requirement,
+        **({'project': target} if project else {}), **({'state': status} if status else {})))
+    why = tailor.check_line(text, [aid], new, tailor._item_index(new), tailor._vocab(new), {}, evidence_ok=True)
     if why:
         raise QuestionError(why)
     _save(new)
-    return new
+    return new, aid
 
 
 def common_declined():
@@ -426,12 +428,15 @@ def common(profile, postings, body):
                 if (type(index) is not int or not 0 <= index < len(lines)
                         or lines[index] != body.get('text') or body.get('impact')):
                     raise QuestionError('The bullet bank changed. Reopen the list.', 409)
-                new = _attach(profile, body, requirement)
+                new, aid = _attach(profile, body, requirement)
                 del lines[index]
                 bullet_bank.save(lines)
         else:
-            new = _attach(profile, body, requirement, status)
+            new, aid = _attach(profile, body, requirement, status)
         result['profile'] = new
+        # "Make this a bullet": the answer prints only as a bullet the person confirms
+        result['saved'] = next(a for a in new['answers'] if a['id'] == aid)
+        result['places'] = answer_bullets.places(new)
         before = {r.posting_id: r.score for r in ranked}
         for r in match.rank(new, [j.posting for j in ranked]):
             if r.score > before[r.posting_id]:

@@ -438,8 +438,9 @@
     function exportBox() { return el('div', { id: 'export-box' }); }
 
     /** Fit questions: what the posting asks for that your profile shows little or nothing for. Each answer is
-        saved in your profile, in your words, and placed on this resume under the job you choose. Skippable; the
-        app never fills in an answer. Every text here is set with textContent. */
+        saved in your profile, in your words, as evidence: it counts toward the fit at once and is printed only as a
+        bullet you confirm ("Make this a bullet"). Skippable; the app never fills in an answer. Every text here is set
+        with textContent. */
     function fitQuestions(onDraft) {
       const box = el('section', { id: 'fit-questions', 'class': 'panel', 'aria-labelledby': 'h-fitq' },
         [el('h2', { id: 'h-fitq', text: 'Questions to make you a better fit' }), JK.skeleton(2, 'Looking for gaps…')]);
@@ -456,7 +457,7 @@
         box.appendChild(el('h2', { id: 'h-fitq', text: 'Questions to make you a better fit' }));
         const qs = v.questions || [];
         if (!qs.length) box.appendChild(el('p', { 'class': 'muted', id: 'fitq-none', text: 'No open questions: every requirement this posting states is covered by your profile, answered or skipped.' }));
-        else box.appendChild(el('p', { 'class': 'muted hint', text: 'Answer only what is true, in your own words. Your answer is saved in your profile and used on this and later resumes exactly as you write it. Skip anything that does not apply.' }));
+        else box.appendChild(el('p', { 'class': 'muted hint', text: 'Answer only what is true, in your own words. Your answer is saved in your profile as evidence: it counts toward the fit now, and reaches a resume only as a bullet you make from it and confirm. Skip anything that does not apply.' }));
         qs.forEach(function (q) {
           const ta = el('textarea', { rows: '2', 'class': 'fitq-text', maxlength: String(v.max_text || 300), 'aria-label': 'Your answer: ' + q.requirement });
           const sel = roleSelect(v.roles || [], q.role, 'Which job was this at?');
@@ -466,15 +467,14 @@
           let touched = false;
           sel.addEventListener('change', function () { touched = true; });
           function send(btn, exit, confirmRole) {
-            if (dirty) { msg.hidden = false; msg.textContent = 'Save or discard your edits to the draft first: saving an answer re-makes the draft.'; return; }
             const body = { row_id: q.row_id, text: ta.value, role: confirmRole || sel.value, role_confirmed: touched || !!confirmRole };
             if (exit) body.exit = exit;
             action(btn, { busy: 'Saving…', host: msg, timeout: 120000,
               run: function (sig) { return api('POST', base, body, sig); },
               done: function (b) {
                 if (!b.saved) { JK.announce('One follow-up question.'); paint(b); return; }
-                JK.announce('Answer saved to your profile' + (b.saved.state === 'partial' ? ', as partial.' : '.'));
-                if (b.draft) onDraft(b.draft); else paint(b);
+                JK.announce('Answer saved to your profile' + (b.saved.state === 'partial' ? ', as partial.' : '.') + ' Make it a bullet to print it.');
+                paint(b);
               } });
           }
           const save = button(q.follow_up ? 'Add to my answer' : 'Save answer', { 'class': 'primary small fitq-save' }, function () { send(save); });
@@ -509,10 +509,13 @@
               li.appendChild(el('span', { 'class': 'muted', text: ' \u2014 ' + (a.role_label ? 'at ' + a.role_label : a.posting_label || 'not tied to one job') + '; answers: ' + (a.requirement || a.question) + ' (' + a.id + ', ' + (a.state || 'complete') + ', added ' + (a.added || '') + ')' }));
               const edit = button('Edit', { 'class': 'small link fitq-edit' }, function () { editor(); });
               const del = button('Delete', { 'class': 'small link del fitq-delete' }, function () {
-                if (!window.confirm('Delete this answer from your profile? Resume lines that use it are removed too.')) return;
+                if (!window.confirm('Delete this answer from your profile? A bullet you made from it stays.')) return;
                 action(del, { busy: 'Deleting…', host: msg, run: function (sig) { return api('POST', '/api/answers/' + enc(a.id) + '/delete', {}, sig); }, done: function () { JK.announce('Answer deleted.'); reload(true); } });
               });
               li.appendChild(el('span', { 'class': 'line-foot' }, [edit, del]));
+              // an answer is evidence; it prints only as the bullet the person confirms from it
+              if (a.bullet_id) li.appendChild(el('p', { 'class': 'muted fitq-became', text: 'Became a bullet: ' + a.bullet }));
+              else li.appendChild(JK.makeBullet(a, (v.places || v.roles || []), function () { reload(true); }));
               li.appendChild(msg);
             }
             function editor() {

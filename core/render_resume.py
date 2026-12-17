@@ -188,8 +188,10 @@ def _has_text(v):
 
 
 def _full_bullets(entry, deny=()):
+    # a project line Common gaps wrote before answers became evidence (source "you", never confirmed as a bullet)
+    # is an answer: it never prints by itself (core/answer_bullets.py)
     return [b for b in entry.get('bullets') or [] if isinstance(b, dict) and _has_text(b.get('text'))
-            and not fact_guard.deny_match(b['text'], deny)]
+            and not fact_guard.deny_match(b['text'], deny) and not (b.get('source') == 'you' and not b.get('answer'))]
 
 
 def stripped(profile):

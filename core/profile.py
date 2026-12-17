@@ -213,6 +213,13 @@ def _items(v, ve, path, fields, texts=(), lists=(), required_text=(), optional=(
                 ve.texts(it[k], p + '.' + k)
 
 
+def _from_answer(bu, bp, ve):
+    # a bullet the person confirmed from an answer (core/answer_bullets.py): the answer's id and the day
+    for k in ('answer', 'added'):
+        if k in bu:
+            ve.text(bu[k], '%s.%s' % (bp, k), allow_empty=False)
+
+
 def validate(data):
     """Return a list of {'path','message'} errors; an empty list means the profile is valid."""
     ve = _V()
@@ -257,8 +264,9 @@ def validate(data):
                 if 'bullets' in it and ve.lst(b, p + '.bullets'):
                     for j, bu in enumerate(b):
                         bp = '%s.bullets[%d]' % (p, j)
-                        if ve.obj(bu, bp, required=('id', 'text', 'flagship')):
+                        if ve.obj(bu, bp, required=('id', 'text', 'flagship'), optional=('answer', 'added')):
                             ve.ident(bu, bp)
+                            _from_answer(bu, bp, ve)
                             if 'text' in bu:
                                 ve.text(bu['text'], bp + '.text')
                             if 'flagship' in bu and not isinstance(bu['flagship'], bool):
@@ -274,7 +282,8 @@ def validate(data):
         # optional: what a fit question on a pick adds (core/fitq.py): the job it belongs to ('' for none), the
         # posting requirement it answers, who wrote it ("you") and the day it was added
         _items(data['answers'], ve, 'answers', ('question', 'text'), texts=('question', 'text'),
-               optional=('role', 'requirement', 'source', 'added', 'import_key', 'posting_id', 'posting_label', 'state'))
+               optional=('role', 'requirement', 'source', 'added', 'import_key', 'posting_id', 'posting_label', 'state',
+                         'project'))
         # a `role` that is no longer in the profile (the job was deleted) is not an error: tailoring ignores it, so
         # the answer stays in the knowledge base and off the resume until it is tied to a job again
     for k in ('headlines', 'competencies'):
@@ -296,7 +305,8 @@ def validate(data):
             if 'bullets' in it and ve.lst(b, p + '.bullets'):
                 for j, bu in enumerate(b):
                     bp = '%s.bullets[%d]' % (p, j)
-                    if ve.obj(bu, bp, required=('id', 'text'), optional=('source',)):
+                    if ve.obj(bu, bp, required=('id', 'text'), optional=('source', 'answer', 'added')):
+                        _from_answer(bu, bp, ve)
                         if 'source' in bu and bu['source'] != 'you':
                             ve.err(bp + '.source', 'must be you.')
                         ve.ident(bu, bp)

@@ -279,7 +279,9 @@ class CommonGapsLoop(Data):
     def test_complete_answers_need_no_follow_up(self):
         out = self.ask(action='yes', text='Ran Kafka streams in 2023 for 6 services.')
         self.assertNotIn('follow_up', out)
-        self.assertEqual(profile_mod.load()['projects'][0]['bullets'][0]['text'], 'Ran Kafka streams in 2023 for 6 services.')
+        saved = profile_mod.load()['answers'][0]   # an answer, tied to the project: evidence, not a printed line
+        self.assertEqual((saved['text'], saved['project'], saved['role']), ('Ran Kafka streams in 2023 for 6 services.', 'p1', ''))
+        self.assertEqual(profile_mod.load()['projects'][0]['bullets'], [])
         self.assertEqual(fit._load()['_common_state'], {'kafka': 'complete'})
 
     def test_a_thin_answer_gets_one_follow_up_then_is_saved_with_it(self):
@@ -291,7 +293,7 @@ class CommonGapsLoop(Data):
         self.assertEqual((again['id'], again['state'], again['so_far']), ('kafka', 'following up', 'Ran Kafka streams.'))
         out = self.ask(action='yes', text='In 2022.')
         self.assertNotIn('follow_up', out)
-        self.assertEqual(profile_mod.load()['projects'][0]['bullets'][0]['text'], 'Ran Kafka streams. In 2022.')
+        self.assertEqual(profile_mod.load()['answers'][0]['text'], 'Ran Kafka streams. In 2022.')
         self.assertEqual(fit._load()['_common_state'], {'kafka': 'partial'})   # the number never came: the cap
         self.assertEqual(fitq.common(profile_mod.load(), self.jobs, {})['question']['id'], 'docker')
 
@@ -313,6 +315,21 @@ class CommonGapsLoop(Data):
                           dict(action='yes', id='docker', target='role-1', text='Packaged 9 services at Example Corp in 2022.'))
         self.assertNotIn('follow_up', out)   # the answer names the place
 
+    def test_a_changed_target_counts_as_where(self):
+        p = dict(self.p, roles=[dict(id='role-1', title='Engineer', company='Example Corp', location='', start='2020',
+                                     end='', bullets=[]),
+                                dict(id='role-2', title='Analyst', company='Sample Labs', location='', start='2016',
+                                     end='2019', bullets=[])])
+        profile_mod.save(p)
+        q = fitq.common(p, self.jobs, {})['question']
+        self.assertEqual(q['target'], 'role-1')   # the app's guess
+        # the person changed the selector to another job: that is where, though the words name no place
+        out = fitq.common(p, self.jobs, dict(action='yes', id='kafka', target='role-2', text='Ran 6 streams in 2018.'))
+        self.assertNotIn('follow_up', out)
+        saved = profile_mod.load()['answers'][0]
+        self.assertEqual((saved['text'], saved['role'], saved['state']), ('Ran 6 streams in 2018.', 'role-2', 'complete'))
+        self.assertEqual(shape.place('role-2', q['target']), 'role-2')
+
     def test_decline_is_listed_and_undo_reopens_it_once(self):
         fitq.common(self.p, self.jobs, dict(action='no', id='kafka'))
         view = fitq.common(self.p, self.jobs, {})
@@ -333,7 +350,7 @@ class CommonGapsLoop(Data):
         self.assertEqual(q['id'], 'docker')
         fitq.common(self.p, self.jobs, dict(action='yes', id='docker', target='p1', text='Packaged services.'))
         fitq.common(self.p, self.jobs, dict(action='enough', id='docker', target='p1', text=''))
-        self.assertEqual(profile_mod.load()['projects'][0]['bullets'][0]['text'], 'Packaged services.')
+        self.assertEqual(profile_mod.load()['answers'][0]['text'], 'Packaged services.')
         self.assertEqual(fit._load()['_common_state'], {'kafka': 'declined', 'docker': 'partial'})
         self.assertIsNone(fitq.common(profile_mod.load(), self.jobs, {})['question'])
 

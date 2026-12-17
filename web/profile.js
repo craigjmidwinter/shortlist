@@ -12,6 +12,7 @@
   function dates(r) { return (r.start || 'no start date') + ' to ' + (r.end || 'present'); }
   function grow(ta) { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 2) + 'px'; }
 
+  const WAITING = 'answers-waiting', WAITING_HREF = '#/profile/' + WAITING;   // the notice's link: #/profile/answers-waiting
   function profileScreen(target) {
     let p = L.clone(state.profile);
     let dirty = false, gone = false, cites = null, drag = null;
@@ -423,6 +424,54 @@
       p.answers.push({ id: target, source: 'you', question, text });
       touch();
     }
+    /** What was added: every bullet confirmed from an answer, with its job, the day, the answer it came from and an
+        undo (the answer stays); then the answers that can still become bullets. Answers are evidence: they never
+        print by themselves (core/answer_bullets.py). */
+    const addedBox = el('section', { id: 'what-was-added', 'class': 'panel', 'aria-labelledby': 'h-added' });
+    function paintAdded(v) {
+      v = { added: v.added || [], waiting: v.waiting || [], notice: v.notice || '', places: v.places || [] };
+      addedBox.textContent = '';
+      if (!v.added.length && !v.waiting.length) { addedBox.hidden = true; return; }
+      addedBox.hidden = false;
+      // a route the hash router knows: the Profile screen, opened at the answers that can become bullets
+      if (v.notice) addedBox.appendChild(el('p', { 'class': 'notice', id: 'answers-notice' }, [el('a', { href: WAITING_HREF, text: v.notice })]));
+      addedBox.appendChild(el('h2', { id: 'h-added', tabindex: '-1', text: 'What was added (' + v.added.length + ')' }));
+      const msg = el('p', { 'class': 'inline-error', role: 'alert', hidden: 'hidden' });
+      function after(b) {
+        api('GET', '/api/profile').then(function (r) {
+          if (!r.ok || gone) return;
+          state.profile = r.body; p = L.clone(r.body); build(); paintAdded(b);
+        });
+      }
+      function blocked() {
+        if (!dirty) return false;
+        msg.hidden = false; msg.textContent = 'Save or discard your profile edits first.';
+        return true;
+      }
+      if (!v.added.length) addedBox.appendChild(el('p', { 'class': 'muted', text: 'No bullets made from answers yet.' }));
+      else addedBox.appendChild(el('ul', { id: 'added-list' }, v.added.map(function (x) {
+        const undo = button('Undo', { 'class': 'small link added-undo' }, function () {
+          if (blocked()) return;
+          action(undo, { busy: 'Removing…', host: msg, run: function (sig) { return api('POST', '/api/answer-bullets/' + encodeURIComponent(x.bullet_id) + '/undo', {}, sig); },
+            done: function (b) { JK.announce('Bullet removed. The answer stays.'); after(b); } });
+        });
+        return el('li', { 'data-bullet': x.bullet_id }, [el('span', { text: x.text }),
+          el('span', { 'class': 'muted', text: ' — under ' + x.entry_label + ', added ' + (x.added || '') + ', from answer ' + x.answer_id + (x.answer_text ? ': “' + x.answer_text + '”' : '') }), undo]);
+      })));
+      if (v.waiting.length) {
+        const head = el('h3', { id: WAITING, tabindex: '-1', text: 'Answers that can become bullets (' + v.waiting.length + ')' });
+        addedBox.appendChild(head);
+        if (target === WAITING) { head.scrollIntoView({ block: 'start' }); head.focus(); }
+        addedBox.appendChild(el('ul', { id: 'waiting-list' }, v.waiting.map(function (a) {
+          return el('li', { 'data-answer': a.id }, [el('q', { text: a.text }), el('span', { 'class': 'muted', text: ' (' + a.state + ')' }),
+            JK.makeBullet(a, v.places, function (b) { after(b); })]);
+        })));
+      }
+      addedBox.appendChild(msg);
+    }
+    function loadAdded() {
+      api('GET', '/api/answer-bullets').then(function (r) { if (r.ok && !gone) paintAdded(r.body); });
+    }
     JK.show(
       el('div', { 'class': 'profile-head' }, [el('h1', { 'data-screen': 'profile', text: 'Profile' }), el('span', {}, [rereadBtn, rereadModelRow, fileInput, rereadErr, el('a', { href: '#/sources', text: 'Markdown pipeline import in Sources' })])]),
       el('ul', { 'class': 'section-nav', 'aria-label': 'Sections' }, SECTIONS.map(function (s) {
@@ -430,6 +479,7 @@
       })),
       // room for a later lap: changes made by your own assistant will be listed here, each with an undo
       el('div', { id: 'assistant-changes', role: 'status', hidden: 'hidden' }),
+      addedBox,
       el('a', { href: '#/settings', text: 'Resume design in Settings' }), mergeBox, root,
       el('div', { 'class': 'savebar' }, [saveBtn, discardBtn, saveNote]),
       saveErrors
@@ -437,6 +487,7 @@
     build();
     if (target) focusItem(target);
     loadCites();
+    loadAdded();
   }
 
   JK.route('settings', function () {

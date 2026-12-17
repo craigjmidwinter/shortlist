@@ -1,5 +1,5 @@
-"""Fit questions on a pick (UX R2 item F): a gap -> a question -> the person's answer -> a knowledge-base entry ->
-a resume bullet citing it. Synthetic profile only (tests/fixtures/senior-profile.json, invented). The provider is
+"""Fit questions on a pick (UX R2 item F): a gap -> a question -> the person's answer -> a knowledge-base entry
+(evidence, never printed by itself) -> "Make this a bullet" -> a confirmed resume bullet citing it. Synthetic profile only (tests/fixtures/senior-profile.json, invented). The provider is
 never called for any of this, and nothing is fetched.
 """
 try:   # test isolation first: no real data folder or setting reaches a test (tests/isolation.py)
@@ -13,7 +13,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tests'))
-from core import fitq, postings, profile as profile_mod, tailor
+from core import answer_bullets, fitq, postings, profile as profile_mod, tailor
 from server import app
 from sources.base import Posting
 from server_tailor_test import fake_argv, serve, call
@@ -25,6 +25,13 @@ DESC = ('Requirements\n- Experience running Cassandra clusters in production\n- 
 POSTING = {'posting_id': 'fixture:fq', 'id': 'fixture:fq', 'company': 'Northwind Example', 'title': 'Principal Platform Engineer',
            'location': 'Springfield', 'description': DESC, 'source': 'fixture', 'url': '', 'posted': '2026-12-01'}
 ANSWER = 'Ran 4 Cassandra clusters holding 30 TB for the payments platform from 2019 to 2022, with no data loss.'
+
+
+def placed(d, aid, role='role-1', text=ANSWER):
+    """A draft as saved before answers became evidence: the answer placed under its job word for word, cited."""
+    d = tailor.Draft.from_dict(d.to_dict())
+    next(r for r in d.roles if r['role_id'] == role)['bullets'].insert(0, {'text': text, 'cites': [aid], 'flagship': False})
+    return d
 
 
 def no_network():
@@ -61,34 +68,40 @@ class Core(unittest.TestCase):
             # nothing else changed: no skill, no bullet, no number the person did not type
             rest = dict(saved, answers=[])
             self.assertEqual(rest, dict(PROFILE, answers=[]))
-            # the resume: the answer is placed under its job, word for word, cited by its id
-            d = tailor.add_answer(tailor.build_draft(new, POSTING, REPLY), new, entry['id'])
-            role1 = next(r for r in d.roles if r['role_id'] == 'role-1')['bullets']
-            line = next(b for b in role1 if b['cites'] == [entry['id']])
+            self.assertEqual(saved['roles'], PROFILE['roles'])
+            # the answer is evidence: it never prints by itself, even on a draft that carried it from before
+            d = tailor.build_draft(new, POSTING, REPLY)
+            self.assertNotIn(ANSWER, tailor.render(placed(d, entry['id']), new, 'classic'))
+            # "Make this a bullet": the answer's own words under its job; once confirmed it prints, cited
+            prop = answer_bullets.draft(new, entry['id'])
+            self.assertEqual((prop['text'], prop['target'], prop['by']), (ANSWER, 'role-1', 'answer'))
+            bid, new = answer_bullets.confirm(new, entry['id'], prop['text'])
+            r = dict(REPLY, bullets=REPLY['bullets'] + [{'text': ANSWER, 'cites': [bid]}])
+            d = tailor.build_draft(new, POSTING, r)
+            role1 = next(x for x in d.roles if x['role_id'] == 'role-1')['bullets']
+            line = next(b for b in role1 if b['cites'] == [bid])
             self.assertEqual(line['text'], ANSWER)
-            idx, vocab = tailor._item_index(new), tailor._vocab(new)
-            self.assertEqual(tailor.check_line(line['text'], line['cites'], new, idx, vocab, POSTING), '')
             html = tailor.render(d, new, 'classic')
-            self.assertIn('data-item="%s"' % entry['id'], html)
+            self.assertIn('data-item="%s"' % bid, html)
             self.assertIn(ANSWER, html)
             self.assertNotIn(ANSWER, [x['text'] for x in tailor.report(d, new)['reworded']])   # the person's own wording
             # answered: not asked again
             self.assertNotIn(q['row_id'], [x['row_id'] for x in fitq.questions(new, POSTING, 'fixture:fq')])
 
-    def test_the_answer_is_reused_by_later_tailoring(self):
+    def test_later_tailoring_sees_the_bullet_never_the_answer(self):
         q = self.gap()
         entry, new = fitq.save_answer(PROFILE, POSTING, 'fixture:fq', q['row_id'], ANSWER, 'role-1', role_confirmed=True)
-        self.assertIn('[%s] BULLET (in your own words, from a fit question): %s' % (entry['id'], ANSWER),
-                      tailor.build_prompt(new, POSTING))
-        # a model line may cite it and is anchored under its job
+        self.assertNotIn(ANSWER, tailor.build_prompt(new, POSTING))
+        # a model line citing the answer is refused: an answer is evidence only
         r = dict(REPLY, bullets=REPLY['bullets'] + [{'text': ANSWER, 'cites': [entry['id']]}])
         d = tailor.build_draft(new, POSTING, r)
-        self.assertEqual(d.rejected, [])
-        self.assertIn([entry['id']], [b['cites'] for b in next(x for x in d.roles if x['role_id'] == 'role-1')['bullets']])
-        # and fill() offers it first among that job's own unused items
+        self.assertEqual([x['reason'] for x in d.rejected], [tailor.EVIDENCE_REASON])
+        self.assertNotIn(entry['id'], [c[2]['id'] for c in tailor.fill_candidates(d, new)])
+        # once confirmed, the bullet is offered like any other bullet of its job
+        bid, new = answer_bullets.confirm(new, entry['id'], ANSWER)
+        self.assertIn('[%s] BULLET: %s' % (bid, ANSWER), tailor.build_prompt(new, POSTING))
         d = tailor.build_draft(new, POSTING, REPLY)
-        bullets = [c for c in tailor.fill_candidates(d, new) if c[0] == 'bullet' and c[1] == 'role-1']
-        self.assertEqual(bullets[0][2]['id'], entry['id'])
+        self.assertIn(bid, [c[2]['id'] for c in tailor.fill_candidates(d, new) if c[0] == 'bullet' and c[1] == 'role-1'])
 
     def test_skip_and_refusals_write_nothing_and_invent_nothing(self):
         before = (Path(self.tmp.name) / 'profile.json').read_bytes()
@@ -112,13 +125,15 @@ class Core(unittest.TestCase):
         self.assertEqual(q['role'], '')
         entry, new = fitq.save_answer(PROFILE, POSTING, 'fixture:fq', q['row_id'], 'Led one FedRAMP Moderate audit at Example Corp in 2021.', '')
         d = tailor.build_draft(new, POSTING, REPLY)
-        self.assertEqual(tailor.add_answer(d, new, entry['id']).to_dict(), d.to_dict())
         self.assertNotIn(entry['id'], [c[2]['id'] for c in tailor.fill_candidates(d, new) if c[0] == 'bullet'])
+        self.assertEqual(answer_bullets.draft(new, entry['id'])['target'], '')
+        with self.assertRaises(answer_bullets.BulletError):   # a bullet needs a job or project, chosen by the person
+            answer_bullets.confirm(new, entry['id'], 'Led one FedRAMP Moderate audit.')
 
     def test_edit_and_delete_reach_the_drafts(self):
         q = self.gap()
         entry, new = fitq.save_answer(PROFILE, POSTING, 'fixture:fq', q['row_id'], ANSWER, 'role-1', role_confirmed=True)
-        d = tailor.add_answer(tailor.build_draft(new, POSTING, REPLY), new, entry['id'])
+        d = placed(tailor.build_draft(new, POSTING, REPLY), entry['id'])   # a draft saved before answers became evidence
         e, changed = tailor.sync_answer(d, entry['id'], 'Ran 4 Cassandra clusters.')
         self.assertTrue(changed)
         self.assertIn('Ran 4 Cassandra clusters.', [b['text'] for r in e.roles for b in r['bullets']])
@@ -171,26 +186,38 @@ class Routes(unittest.TestCase):
         self.assertEqual(st, 200, out)
         aid = out['saved']['id']
         self.assertIn(aid, [a['id'] for a in out['answers']])
-        # the draft is re-made at once, locally: the answer is a resume bullet citing it
-        lines = [b for r in out['draft']['roles'] for b in r['bullets']]
-        self.assertIn({'text': ANSWER, 'cites': [aid], 'flagship': False}, lines)
+        # the answer is evidence: the draft is not changed, and "Make this a bullet" is offered
+        self.assertNotIn('draft', out)
+        self.assertEqual((out['bullet']['text'], out['bullet']['target'], out['bullet']['by']), (ANSWER, 'role-1', 'answer'))
         st, d, _ = call(self.srv, '/api/drafts/%s' % self.pid)
-        self.assertIn([aid], [b['cites'] for r in d['roles'] for b in r['bullets']])
+        self.assertNotIn([aid], [b['cites'] for r in d['roles'] for b in r['bullets']])
         self.assertFalse(self.marker.exists())                     # no provider call
+        st, v, _ = call(self.srv, '/api/answer-bullets')
+        self.assertEqual((st, v['notice'], [w['id'] for w in v['waiting']]), (200, '1 answer can become bullets', [aid]))
+        # confirm, see it in What was added and the answers list, undo it: the answer stays
+        st, made, _ = call(self.srv, '/api/answers/%s/bullet' % aid, 'POST', {'text': ANSWER})
+        self.assertEqual(st, 200, made)
+        bid = made['bullet_id']
+        self.assertEqual(([x['bullet_id'] for x in made['added']], made['notice']), ([bid], ''))
+        self.assertEqual(next(a for a in made['answers'] if a['id'] == aid)['bullet_id'], bid)
+        self.assertEqual(json.loads((self.data / 'profile.json').read_text('utf-8'))['roles'][0]['bullets'][-1]['answer'], aid)
+        st, back, _ = call(self.srv, '/api/answer-bullets/%s/undo' % bid, 'POST', {})
+        self.assertEqual((st, back['added'], [w['id'] for w in back['waiting']]), (200, [], [aid]))
+        self.assertEqual(call(self.srv, '/api/answer-bullets/%s/undo' % bid, 'POST', {})[0], 404)
+        self.assertFalse(self.marker.exists())
         # saved only in the data folder, private like the rest of it
         prof = self.data / 'profile.json'
         self.assertEqual(json.loads(prof.read_text('utf-8'))['answers'][-1]['text'], ANSWER)
         self.assertEqual(stat.S_IMODE(prof.stat().st_mode) & 0o077, 0)
-        # edit: the words change on the resume too; delete: the line goes, and the reason is named
+        # edit and delete: the answer changes; the resume never carried it
         st, e, _ = call(self.srv, '/api/answers/%s' % aid, 'PUT', {'text': 'Ran 4 Cassandra clusters.', 'role': 'role-1', 'posting_id': self.pid})
         self.assertEqual(st, 200, e)
         st, d, _ = call(self.srv, '/api/drafts/%s' % self.pid)
-        self.assertIn('Ran 4 Cassandra clusters.', [b['text'] for r in d['roles'] for b in r['bullets']])
+        self.assertNotIn('Ran 4 Cassandra clusters.', [b['text'] for r in d['roles'] for b in r['bullets']])
         st, e, _ = call(self.srv, '/api/answers/%s/delete' % aid, 'POST', {})
         self.assertEqual((st, e['answers']), (200, []))
         st, d, _ = call(self.srv, '/api/drafts/%s' % self.pid)
         self.assertNotIn([aid], [b['cites'] for r in d['roles'] for b in r['bullets']])
-        self.assertIn('its answer was deleted', [t['reason'] for t in d['trimmed']])
         self.assertFalse(self.marker.exists())
 
     def test_skip_and_bad_input(self):
@@ -207,7 +234,9 @@ class Routes(unittest.TestCase):
     def test_every_new_route_needs_the_token(self):
         import urllib.request, urllib.error
         for method, path in (('GET', self.base()), ('POST', self.base()), ('POST', self.base() + '/skip'),
-                             ('PUT', '/api/answers/ans-1'), ('POST', '/api/answers/ans-1/delete')):
+                             ('PUT', '/api/answers/ans-1'), ('POST', '/api/answers/ans-1/delete'),
+                             ('GET', '/api/answer-bullets'), ('POST', '/api/answers/ans-1/bullet-draft'),
+                             ('POST', '/api/answers/ans-1/bullet'), ('POST', '/api/answer-bullets/role-1-b1/undo')):
             req = urllib.request.Request('http://127.0.0.1:%d%s' % (self.srv.server_address[1], path), method=method,
                                          data=b'{}' if method != 'GET' else None, headers={'Content-Type': 'application/json'})
             with self.assertRaises(urllib.error.HTTPError) as cm:

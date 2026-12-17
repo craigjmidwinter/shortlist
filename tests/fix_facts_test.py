@@ -99,20 +99,18 @@ class Routes(unittest.TestCase):
         self.assertIn('Not true of me', e['errors'][0]['message'])
         self.assertEqual((self.data / 'profile.json').read_text('utf-8'), disk)
         ls, _ = self.draft_lines()
-        self.assertIn({'text': ANSWER, 'cites': [aid], 'flagship': False}, ls)
-        # sync_answer: an accepted edit is cleaned like a typed answer and the resume line takes the new words
+        self.assertNotIn([aid], [b['cites'] for b in ls])   # an answer is evidence: never on the resume by itself
+        # an accepted edit is cleaned like a typed answer
         st, e, _ = self.put_profile(set_text('  Ran 4 Cassandra   clusters.\n'))
         self.assertEqual(st, 200, e)
         self.assertEqual(next(a for a in profile_mod.load()['answers'] if a['id'] == aid)['text'], 'Ran 4 Cassandra clusters.')
         ls, _ = self.draft_lines()
-        self.assertIn({'text': 'Ran 4 Cassandra clusters.', 'cites': [aid], 'flagship': False}, ls)
-        self.assertNotIn(ANSWER, [b['text'] for b in ls])
-        # removed in the editor: the line comes off every saved resume, with the reason named
+        self.assertNotIn([aid], [b['cites'] for b in ls])
+        # removed in the editor: saved, and still nothing on the resume rests on it
         st, e, _ = self.put_profile(lambda p: p.update(answers=[a for a in p['answers'] if a['id'] != aid]))
         self.assertEqual(st, 200, e)
         ls, d = self.draft_lines()
         self.assertNotIn([aid], [b['cites'] for b in ls])
-        self.assertIn('its answer was deleted', [t['reason'] for t in d['trimmed']])
 
     def test_editing_an_answer_by_id_marks_it_as_the_persons_own(self):
         """Fix 3: PUT /api/answers/<id> sets source "you", so its grounding text is the person's words alone."""

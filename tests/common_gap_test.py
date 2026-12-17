@@ -14,7 +14,7 @@ from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from core import bullet_bank, paths, fit, fitq, kb_import, postings, profile, tailor
+from core import answer_bullets, bullet_bank, paths, fit, fitq, kb_import, postings, profile, tailor
 from server import app
 
 
@@ -43,19 +43,31 @@ class CommonGapTest(unittest.TestCase):
         out = fitq.common(self.p, self.jobs, dict(action='yes', id=q['id'], target='p1',
                           text=' Ran Kafka streams in 2023. ', impact='Reduced delays by 20%.'))
         p = profile.load()
-        b = p['projects'][0]['bullets'][0]
-        self.assertEqual((b['source'], b['text']), ('you', 'Ran Kafka streams in 2023. Reduced delays by 20%.'))
+        b = p['answers'][0]   # an answer tied to the project: evidence, not a printed line
+        self.assertEqual((b['source'], b['text'], b['project']), ('you', 'Ran Kafka streams in 2023. Reduced delays by 20%.', 'p1'))
         self.assertEqual(p['skills'], [])
         self.assertEqual({r['id'] for r in out['improved'] if r['after'] > r['before']}, {'1', '2', '3'})
         self.assertIn(b['id'], fit.rows_for(p, self.jobs[2])[0]['evidence'])
+        self.assertEqual(out['saved']['id'], b['id'])
         self.assert_cited(p, b)
         self.assertEqual(fitq.common(p, self.jobs, {})['question']['id'], 'docker')
 
-    def assert_cited(self, p, b):
-        self.assertEqual(tailor.check_line(b['text'], [b['id']], p, tailor._item_index(p), tailor._vocab(p), {}), '')
-        html = tailor.render(tailor.Draft(), p, 'classic')
-        self.assertIn('data-item="%s"' % b['id'], html)
-        self.assertIn(b['text'], html)
+    def assert_cited(self, p, a):
+        """The answer is grounded evidence that does not print; the bullet the person confirms from it prints, cited."""
+        idx, vocab = tailor._item_index(p), tailor._vocab(p)
+        self.assertEqual(tailor.check_line(a['text'], [a['id']], p, idx, vocab, {}, evidence_ok=True), '')
+        self.assertEqual(tailor.check_line(a['text'], [a['id']], p, idx, vocab, {}), tailor.EVIDENCE_REASON)
+        self.assertNotIn(a['text'], tailor.render(tailor.Draft(), p, 'classic'))
+        bid, new = answer_bullets.confirm(p, a['id'], a['text'])
+        b = next(x for e in new['roles'] + new.get('projects', []) for x in e['bullets'] if x['id'] == bid)
+        self.assertEqual(b['answer'], a['id'])
+        self.assertEqual(tailor.check_line(b['text'], [bid], new, tailor._item_index(new), tailor._vocab(new), {}), '')
+        if a.get('project'):
+            html = tailor.render(tailor.Draft(), new, 'classic')
+            self.assertIn('data-item="%s"' % bid, html)
+            self.assertIn(b['text'], html)
+        else:
+            self.assertIn(bid, [c[2]['id'] for c in tailor.fill_candidates(tailor.Draft(), new)])
 
     def test_declines_and_filtered_jobs(self):
         for action, key in [('no', 'kafka'), ('skip', 'docker')]:
@@ -95,8 +107,8 @@ class CommonGapTest(unittest.TestCase):
         fitq.common(p, [], dict(action='link', candidate=bank.index(candidate), text=candidate, target=project['id']))
         self.assertNotIn(candidate, bullet_bank.read())
         p = profile.load()
-        b = p['projects'][0]['bullets'][-1]
-        self.assertEqual((b['source'], b['text']), ('you', candidate))
+        b = p['answers'][-1]
+        self.assertEqual((b['source'], b['text'], b['project']), ('you', candidate, project['id']))
         self.assert_cited(p, b)
 
     def post(self, body, path='/api/common-gaps', status=200):
@@ -149,8 +161,7 @@ class CommonGapTest(unittest.TestCase):
         p = profile.load()
         answer = p['answers'][-1]
         self.assertEqual((answer['source'], answer['text']), ('you', bank[-1]))
-        line = tailor.add_answer(tailor.Draft(), p, answer['id']).roles[0]['bullets'][0]
-        self.assertEqual((line['text'], line['cites']), (bank[-1], [answer['id']]))
+        self.assert_cited(p, answer)
 
     def test_rejected_candidates_stay_available(self):
         bank = ['Built reports.', 'x' * (fitq.MAX_TEXT + 1)]
@@ -173,10 +184,8 @@ class CommonGapTest(unittest.TestCase):
         self.assertEqual(len(out['improved']), 2)
         p = profile.load()
         a = p['answers'][0]
-        draft = tailor.add_answer(tailor.Draft(), p, a['id'])
-        line = draft.roles[0]['bullets'][0]
-        self.assertEqual((line['text'], line['cites']), (a['text'], [a['id']]))
         self.assertEqual(fit._load(), {})
+        self.assert_cited(p, a)
 
     def test_route_checks_gate_and_visible_ids(self):
         handler = object.__new__(app.Handler)
@@ -199,8 +208,9 @@ class CommonGapTest(unittest.TestCase):
         fitq.common(self.p, [], dict(action='link', text='Built reports.', target='+project', name='Reports'))
         p = profile.load()
         self.assertEqual(p['projects'][-1]['name'], 'Reports')
-        self.assert_cited(p, p['projects'][-1]['bullets'][0])
-        p['projects'][-1]['bullets'][0]['text'] = 'x' * 301
+        self.assertEqual(p['answers'][-1]['project'], p['projects'][-1]['id'])
+        self.assert_cited(p, p['answers'][-1])
+        p['answers'][-1]['text'] = 'x' * 301
         self.assertTrue(fitq.profile_answers(profile.load(), p)[1])
 
     def test_nested_sections(self):
