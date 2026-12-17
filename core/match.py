@@ -203,7 +203,7 @@ def _items(profile):
         for b in project.get('bullets') or []:
             items.append((b.get('id'), 'project-bullet', b.get('text', ''), project.get('id')))
     for answer in profile.get('answers') or []:
-        if answer.get('source') == 'you':
+        if answer.get('source') in ('you', 'coach'):   # the person's own words (core/profile.OWN_SOURCES)
             items.append((answer.get('id'), 'answer', answer.get('text', ''), None))
     for s in profile.get('skills') or []:
         items.append((s.get('id'), 'skill', s.get('name', ''), None))
@@ -293,7 +293,7 @@ def linked_answers(profile, req):
     """Ids of the person's answers linked to this requirement: one answer, counted as evidence for it too."""
     key = link_key(req)
     return sorted(a['id'] for a in profile.get('answers') or []
-                  if a.get('source') == 'you' and a.get('id') and key in (a.get('links') or []))
+                  if a.get('source') in ('you', 'coach') and a.get('id') and key in (a.get('links') or []))
 
 
 def match_requirement(req, items, vocab, profile, today):

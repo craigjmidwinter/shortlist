@@ -114,7 +114,7 @@ def _item_index(profile):
         # an answer the person tied to a job (core/fitq.py) sits under that job like its own bullets; its text is
         # what the person typed, so a line citing it is grounded by it alone (the question is not a source)
         rid = a.get('role') if a.get('role') in roles else None
-        text = (a.get('text') or '') if a.get('source') == 'you' else '%s %s' % (a.get('question') or '', a.get('text') or '')
+        text = (a.get('text') or '') if profile_mod.own_answer(a) else '%s %s' % (a.get('question') or '', a.get('text') or '')
         idx[a['id']] = {'text': text + (' ' + idx[rid]['text'] if rid else ''), 'role': rid, 'kind': 'answer', 'flagship': False}
     # optional lists: a tailored line may cite them like any other item
     for h in profile.get('headlines') or []:
@@ -589,7 +589,7 @@ def fits(draft, max_pages=2, profile=None, template=None):
 
 def user_answers(profile, role_id=None):
     """Answers the person wrote to fit questions (source "you"), with text; only those of one job when given."""
-    return [a for a in profile.get('answers') or [] if a.get('source') == 'you' and (a.get('text') or '').strip()
+    return [a for a in profile.get('answers') or [] if profile_mod.own_answer(a) and (a.get('text') or '').strip()
             and (role_id is None or a.get('role') == role_id)]
 
 

@@ -70,7 +70,7 @@ def _suggest_role(profile, row):
 
 
 def user_answers(profile):
-    return [a for a in profile.get('answers') or [] if a.get('source') == SOURCE]
+    return [a for a in profile.get('answers') or [] if profile_mod.own_answer(a)]   # typed here or saved from practice
 
 
 def _jobs(posting):
@@ -318,7 +318,7 @@ def edit_answer(profile, aid, text, role=None):
         a['role'] = role if isinstance(role, str) else ''
     _check(new, t, a.get('role') or '')
     a['text'] = t
-    a['source'] = SOURCE   # edited here, so the words are the person's own: its grounding text is the answer alone
+    a['source'] = a['source'] if a.get('source') == 'coach' else SOURCE   # edited here, so the words are the person's own: its grounding text is the answer alone
     _save(new)
     return old, a, new
 

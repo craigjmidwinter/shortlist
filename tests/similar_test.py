@@ -122,6 +122,59 @@ class Calibration(unittest.TestCase):
         self.assertEqual(toks(LEDGER) & toks(GREENHOUSE), set())
 
 
+class ShellSuperset(unittest.TestCase):
+    """The shell list holds the generic job-posting words, among them the job-search panel's shell words listed below. The pairs
+    below are invented for this test; none comes from the panel."""
+    def test_the_generic_posting_words_are_shell(self):
+        for w in ('engineer', 'engineering', 'business', 'entry', 'cover', 'clause', 'first', 'position', 'opportunity',
+                  'responsibilities', 'qualifications', 'applicant', 'senior', 'junior', 'level', 'job'):
+            self.assertIn(w, similar.SHELL, w)
+            self.assertEqual(toks(w), set(), w)
+
+    # the job-search panel's shell words as this test keeps them: generic English words only, copied here so the list
+    # cannot drift; every one must yield no token in Shortlist
+    PANEL_SHELL = ('engineer engineering business entry cover clause first actually fifth fourth give given include '
+                   'involve involved item line name people person platform resume roughly said second section sixth '
+                   'someone thing third title yourself').split()
+
+    def test_every_panel_shell_word_yields_no_token(self):
+        self.assertEqual(len(self.PANEL_SHELL), 32)
+        self.assertEqual([w for w in self.PANEL_SHELL if toks(w) or similar.tokens(w)], [])
+        self.assertEqual([w for w in self.PANEL_SHELL if toks(w.capitalize() + ' ' + w.upper())], [])
+
+    def test_these_25_generic_words_are_shell(self):
+        words = ('actually fifth fourth give given include involve involved item line name people person platform resume '
+                 'roughly said second section sixth someone thing third title yourself').split()
+        self.assertEqual(len(words), 25)
+        for w in words:
+            self.assertIn(w, similar.SHELL, w)
+            self.assertEqual(toks(w), set(), w)
+        for w in ('gives', 'giving', 'includes', 'involving', 'items', 'lines', 'names', 'platforms', 'sections', 'titles'):
+            self.assertEqual(toks(w), set(), w)   # their other forms say nothing either
+
+    def test_invented_pairs_at_036_033_and_029(self):
+        def score(a, b):
+            n, c = similar.overlap(toks(a), toks(b))
+            return n, round(c, 2), similar.similar(toks(a), toks(b))
+        self.assertEqual(score('First engineer for business entry: oven dough, flour inventory, bakery couriers, croissant '
+                               'lamination, butter blocks and sourdough',
+                               'Senior engineering job: oven dough and flour inventory for a candle workshop, soap moulds, '
+                               'wax melting, wick trimming and scent blending'), (4, 0.36, True))
+        self.assertEqual(score('Cover clause review for marina berth bookings, tide tables and dinghy rentals with harbour fees',
+                               'Business position on marina berths and tide gauges for lighthouse tours, ferry tickets, seal '
+                               'watching, kayak hire and fishing permits'), (3, 0.33, True))
+        self.assertEqual(score('Entry level engineer for orchard irrigation: apple grading, cider pressing, pear storage, frost '
+                               'fans, beehive leasing, cherry netting and plum drying',
+                               'Orchard irrigation with apple and cider work, plus quince jelly, walnut shelling, hazel '
+                               'coppicing, damson gin, medlar curing, sloe picking and fig wasps'), (4, 0.29, False))
+
+    def test_a_pair_sharing_only_the_new_shell_words_does_not_match(self):
+        a, b = toks('First engineer for business entry with a cover clause'), toks('Senior engineering position, first job, entry level business role')
+        self.assertEqual((a, b), (set(), set()))
+        self.assertFalse(similar.similar(toks('First engineer for business entry: ledger reconciliation'),
+                                         toks('First engineering business entry: greenhouse irrigation')))
+
+
 class Postings(unittest.TestCase):
     """Fixture postings P1 and P2, with one requirement reworded, and one declined, between them."""
     def setUp(self):

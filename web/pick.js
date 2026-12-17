@@ -507,7 +507,9 @@
             function view() {
               li.textContent = '';
               li.appendChild(el('q', { 'class': 'fitq-answer-text', text: a.text }));
-              li.appendChild(el('span', { 'class': 'muted', text: ' \u2014 ' + (a.role_label ? 'at ' + a.role_label : a.posting_label || 'not tied to one job') + '; answers: ' + (a.requirement || a.question) + ' (' + a.id + ', ' + (a.state || 'complete') + ', added ' + (a.added || '') + ')' }));
+              // saved from interview practice: the session's label goes blank once the session is deleted
+              const from = a.from_label ? '; ' + a.from_label + (a.session_label ? ': ' + a.session_label : '') : '';
+              li.appendChild(el('span', { 'class': 'muted', text: ' \u2014 ' + (a.role_label ? 'at ' + a.role_label : a.posting_label || 'not tied to one job') + from + '; answers: ' + (a.requirement || a.question) + ' (' + a.id + ', ' + (a.state || 'complete') + ', added ' + (a.added || '') + ')' }));
               const edit = button('Edit', { 'class': 'small link fitq-edit' }, function () { editor(); });
               const del = button('Delete', { 'class': 'small link del fitq-delete' }, function () {
                 if (!window.confirm('Delete this answer from your profile? A bullet you made from it stays.')) return;

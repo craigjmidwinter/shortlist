@@ -218,13 +218,83 @@
     return el('p', { 'class': 'muted coach-link', text: bits.join(' ') });
   }
 
-  function runSummary(run) {
+  /* "Save to my knowledge base", next to one of the person's own practice answers or their debrief note, and only
+     on the click: the server reads the words from the session (never from the page), runs the "Not true of me" list,
+     offers a similar answer already saved ("Link to that one" or "Save as new"), then the shape check with its one
+     follow-up (core/coach_kb.py). The coach's own answer, feedback and questions have no such button. */
+  function kbBox(pg, src, key) {
+    const kb = pg.kb;
+    const url = '/api/coach/sessions/' + encodeURIComponent(pg.session.id) + '/kb';
+    const box = el('div', { 'class': 'coach-kb', 'data-key': key });
+    const msg = el('p', { 'class': 'inline-error', role: 'alert', hidden: 'hidden' });
+    const places = kb.places || [];
+    let where = '';
+    function btn(text, cls, fn) { return el('button', { type: 'button', 'class': 'small ' + cls, text: text, onclick: fn }); }
+    async function post(b, body, then) {
+      b.disabled = true; msg.hidden = true;
+      const r = await api('POST', url, Object.assign({}, src, { target: where, target_confirmed: !!where }, body));
+      b.disabled = false;
+      if (!r.ok) { msg.textContent = (r.body && r.body.error) || 'Could not save to your knowledge base.'; msg.hidden = false; return; }
+      then(r.body);
+    }
+    function reply(v) {
+      if (v.saved) return saved(v.saved, false, v.places || places);
+      if (v.linked) return saved({ id: v.linked }, true);
+      if (v.similar) return similarStep(v.similar);
+      if (v.follow_up) return followUp(v.follow_up);
+      first('Nothing was saved.');
+    }
+    function saved(a, linked, pl) {
+      box.replaceChildren(el('p', { 'class': 'muted coach-kb-done', role: 'status', text: linked
+        ? 'Linked to your answer ' + a.id + ' in your knowledge base. No second copy was saved.'
+        : 'In your knowledge base as ' + a.id + '. It counts toward your fit on every posting and prints only as a bullet you confirm.' }));
+      if (!linked && a.text && (a.role || a.project)) box.appendChild(JK.makeBullet(a, pl || places, function () { JK.announce('Bullet added to your profile.'); }));
+      else if (!linked) box.appendChild(el('p', { 'class': 'muted' }, [el('a', { href: '#/profile/answers-waiting', text: 'Make it a bullet or a project on Profile' })]));
+    }
+    function first(note) {
+      const sel = el('select', { 'class': 'coach-kb-where', 'aria-label': 'Which job or project was this at?' },
+        [el('option', { value: '', text: 'Where was this? (choose a job or project, or leave it)' })].concat(places.map(function (p) { return el('option', { value: p.id, text: p.label }); })));
+      sel.value = where;
+      sel.addEventListener('change', function () { where = sel.value; });
+      const save = btn('Save to my knowledge base', 'coach-kb-save', function () { post(save, { action: 'save' }, reply); });
+      box.replaceChildren.apply(box, [note ? el('p', { 'class': 'muted', role: 'status', text: note }) : null, sel, save, msg].filter(Boolean));
+    }
+    function similarStep(list) {
+      const kids = [el('p', { 'class': 'muted', text: 'Your knowledge base already has something similar:' })];
+      list.forEach(function (m) {
+        const link = btn('Link to that one', 'coach-kb-link', function () { post(link, { action: 'link', answer_id: m.answer_id }, reply); });
+        kids.push(el('p', { 'class': 'coach-kb-like', 'data-answer': m.answer_id }, [el('q', { text: m.answer }), el('span', { 'class': 'muted', text: ' (' + m.answer_id + (m.label ? ', ' + m.label : '') + ') ' }), link]));
+      });
+      const fresh = btn('Save as new', 'coach-kb-new', function () { post(fresh, { action: 'new' }, reply); });
+      kids.push(el('p', { 'class': 'actions' }, [fresh]), msg);
+      box.replaceChildren.apply(box, kids);
+    }
+    function followUp(f) {
+      const ex = kb.exits || { never: 'I have never done that', enough: "That's all I have" };
+      const ta = el('textarea', { rows: '2', 'class': 'coach-kb-more', 'aria-label': 'Add to your answer' });
+      const add = btn('Add to my answer', 'primary coach-kb-add', function () { post(add, { action: 'save', text: ta.value }, reply); });
+      const enough = btn(ex.enough, 'coach-kb-enough', function () { post(enough, { action: 'enough' }, reply); });
+      const never = btn(ex.never, 'coach-kb-never', function () { post(never, { action: 'never' }, reply); });
+      box.replaceChildren(el('p', {}, [el('span', { 'class': 'muted', text: 'You said: ' }), el('q', { text: f.so_far })]),
+        el('p', { 'class': 'coach-kb-follow-up', text: f.follow_up_question }), el('p', { 'class': 'muted', text: f.reason }),
+        ta, el('p', { 'class': 'actions' }, [add, enough, never]), msg);
+    }
+    const had = (kb.items || {})[key];
+    if (had) saved({ id: had.answer_id }, !!had.linked);
+    else if ((kb.pending || {})[key]) followUp(kb.pending[key]);
+    else first('');
+    return box;
+  }
+
+  function runSummary(run, pg) {
     const kids = [];
-    run.turns.forEach(function (t) {
+    run.turns.forEach(function (t, i) {
       kids.push(el('p', { 'class': 'label', text: t.kind === 'followup' ? 'Follow-up' : 'Question' }));
       kids.push(t.hidden ? el('p', { 'class': 'muted coach-withheld', text: '(hidden: it now matches your "Not true of me" list)' }) : el('p', { text: t.ask }));
       if (t.answer) kids.push(el('blockquote', { 'class': 'coach-said' }, [el('p', { text: t.answer }), t.spoken ? el('p', { 'class': 'muted', text: '(spoken)' }) : null]));
       else if (t.skipped) kids.push(el('p', { 'class': 'muted', text: '(skipped)' }));
+      // your own words, so they can be kept: the coach's question above them cannot
+      if (t.answer && pg && pg.kb) kids.push(kbBox(pg, { kind: 'practice', run_id: run.id, turn: i }, 'practice:' + pg.session.id + ':' + run.id + ':' + i));
     });
     if (run.status === 'done') {
       if (run.withheld) kids.push(withheldNote());
@@ -335,7 +405,7 @@
       if (r.status === 'done') {
         exchange.hidden = true;
         result.hidden = false;
-        result.replaceChildren.apply(result, [el('h2', { text: 'How it went' })].concat(runSummary(r)));
+        result.replaceChildren.apply(result, [el('h2', { text: 'How it went' })].concat(runSummary(r, pg)));
         start.textContent = 'Practise again';
         start.hidden = false;
         JK.dirty = null;
@@ -393,6 +463,12 @@
       kids.push(el('p', { 'class': 'muted coach-weak-here', text: 'Weak before: ' + pg.weak.map(function (w) { return w.concept; }).join(', ') + '.' }));
     }
     kids.push(el('p', {}, [start]), exchange, result, earlier);
+    const deb = pg.kb && pg.kb.debrief;
+    if (deb) {   // the person's own debrief note for the session's interview round, which can be kept too
+      kids.push(el('section', { 'class': 'card coach-debrief-note' }, [el('h2', { text: 'Your debrief note' }),
+        el('p', { 'class': 'muted', text: 'For ' + deb.label + '.' }), el('blockquote', { 'class': 'coach-said' }, [el('p', { text: deb.text })]),
+        kbBox(pg, { kind: 'debrief', qid: q.id }, deb.key)]));
+    }
     show.apply(null, kids);
     const open = pg.runs.find(function (x) { return x.status === 'open'; });
     const done = pg.runs.filter(function (x) { return x.status === 'done'; });
@@ -400,7 +476,7 @@
     if (done.length) {
       earlier.replaceChildren(el('h2', { text: 'Earlier practice' }));
       done.forEach(function (x) {
-        earlier.appendChild(el('details', { 'class': 'card coach-run' }, [el('summary', { text: 'Practised ' + (x.finished_at || x.started_at || '') }), el('div', {}, runSummary(x))]));
+        earlier.appendChild(el('details', { 'class': 'card coach-run' }, [el('summary', { text: 'Practised ' + (x.finished_at || x.started_at || '') }), el('div', {}, runSummary(x, pg))]));
       });
     }
   }

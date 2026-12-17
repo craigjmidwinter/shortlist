@@ -537,6 +537,37 @@ class OneLock(unittest.TestCase):
         got = sorted(b['answer'] for r in profile_mod.load()['roles'] for b in r['bullets'] if b.get('answer'))
         self.assertEqual(got, ['ans-1', 'ans-2'])
 
+    def test_a_slow_sender_does_not_block_another_write(self):
+        # the request body is read before the lock is taken: while one body is still trickling in, another write goes
+        # through (measured with a timeout far below the server's 30-second socket timeout)
+        import socket
+        import threading
+        import time
+        from server import app
+        from server_tailor_test import call
+        slow = socket.socket()
+        self.addCleanup(slow.close)
+        port = self.srv.server_address[1]
+        slow.connect(('127.0.0.1', port))
+        body = json.dumps({'text': 'Built a rota app used by 40 volunteers.', 'entry_id': 'role-1'}).encode()
+        slow.sendall(b'POST /api/answers/ans-1/bullet HTTP/1.1\r\nHost: 127.0.0.1:%d\r\nContent-Type: application/json\r\n'
+                     b'X-Jobkit-Token: %s\r\nContent-Length: %d\r\n\r\n%s' % (port, app.TOKEN.encode(), len(body), body[:10]))
+        time.sleep(0.5)   # the first request is in its handler, waiting for the rest of its body
+        out = {}
+        t = threading.Thread(target=lambda: out.update(st=call(self.srv, '/api/answers/ans-2/bullet', 'POST',
+                                                                {'text': 'Cut sign-up time by 30 percent.', 'entry_id': 'role-1'})[0]))
+        started = time.time()
+        t.start()
+        t.join(8)
+        took = time.time() - started
+        self.assertEqual(out.get('st'), 200, 'the second write waited on a body still arriving (%.1f s)' % took)
+        slow.sendall(body[10:])   # the rest arrives: the first write lands too
+        slow.settimeout(10)
+        head = slow.recv(64)
+        self.assertTrue(head.startswith(b'HTTP/1.0 200') or head.startswith(b'HTTP/1.1 200'), head)
+        got = sorted(b['answer'] for r in profile_mod.load()['roles'] for b in r['bullets'] if b.get('answer'))
+        self.assertEqual(got, ['ans-1', 'ans-2'])
+
     def test_a_write_and_a_profile_save_at_once_never_lose_the_write(self):
         import threading
         import time

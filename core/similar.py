@@ -30,7 +30,9 @@ them then there these they this those through to too under until up upon very wa
 while who whom why will with within without would yet you your yours
 '''.split())
 
-# Words every question shares, so they say nothing about what it asks: the posting boilerplate words, and the words
+# Words every question shares, so they say nothing about what it asks: the posting boilerplate words (engineer,
+# business, entry, cover, clause, first and the like, among them the job-search panel's shell words that
+# tests/similar_test.py lists), and the words
 # of the app's own question templates (core/fitq.question_text, core/kb_questions.QUESTIONS and OTHER_QUESTION, the
 # Common gaps "Have you done this?"). tests/similar_test.py checks that each template alone has no tokens.
 SHELL = frozenset('''
@@ -41,6 +43,14 @@ record professional relevant related environment company including industry leas
 posting asks profile shows nothing close something says outright some done what one sentence words number helps many
 big faster skip lead got better cheaper changed because else worth bullet where came change tell does have yet when
 there this that just
+engineer engineers engineering developer developers business entry cover letter clause first position positions
+opportunity opportunities responsibility responsibilities responsible duty duties qualification qualifications
+qualified applicant applicants apply application applications job jobs hiring hire ideal seeking looking join level
+senior junior mid various multiple ensure closely effectively successful successfully across organization
+organisation department description equivalent degree desired essential key core
+actually first second third fourth fifth sixth give given gives giving include includes involve involved involves
+involving item items line lines name names people person persons platform platforms resume resumes roughly said
+section sections someone thing things title titles yourself
 '''.split())
 
 # a trailing reference to where the line came from: "(line 4)", "[2]", "(posting P1, line 3)", "(source: ...)"
@@ -144,7 +154,7 @@ def history(profile, state, postings):
     common_yes = {common_req.get(k, k) for k, v in common.items() if v == 'yes'}
     out = []
     for a in profile.get('answers') or []:
-        if a.get('source') != 'you' or not (a.get('text') or '').strip():
+        if a.get('source') not in ('you', 'coach') or not (a.get('text') or '').strip():
             continue
         req = a.get('requirement') or ''
         if a.get('gap'):

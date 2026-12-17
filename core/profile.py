@@ -285,7 +285,9 @@ def validate(data):
         # posting requirement it answers, who wrote it ("you") and the day it was added
         _items(data['answers'], ve, 'answers', ('question', 'text'), texts=('question', 'text'),
                optional=('role', 'requirement', 'source', 'added', 'import_key', 'posting_id', 'posting_label', 'state',
-                         'project', 'gap', 'links'), lists=('links',))
+                         'project', 'gap', 'links', 'coach_session', 'coach_question', 'coach_from'), lists=('links',))
+        # coach_session, coach_question, coach_from: where an answer saved from interview practice came from (source
+        # "coach", core/coach_kb.py): the session, its question and "practice" or "debrief"; never a posting
         # links: the other requirements the person said this answer covers ("Use that answer", core/fitq.py); the
         # matcher counts it as their evidence (core/match.linked_answers), one answer, never a copy
         # a `role` that is no longer in the profile (the job was deleted) is not an error: tailoring ignores it, so
@@ -415,6 +417,15 @@ def profile_path():
 
 def exists():
     return profile_path().is_file()
+
+
+# Whose words an answer holds: "you" (typed in a question loop or in the editor) and "coach" (a practice answer or a
+# debrief note the person saved from interview practice, core/coach_kb.py) are the person's own; they are evidence.
+OWN_SOURCES = ('you', 'coach')
+
+
+def own_answer(a):
+    return isinstance(a, dict) and a.get('source') in OWN_SOURCES
 
 
 # One lock for every write of the profile. The server is threaded: each load-modify-save (an answer, a bullet, a

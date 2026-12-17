@@ -10,6 +10,7 @@ from core import profile as profile_mod, paths, extract, postings, match, picks,
 from core import ats_check, render_cover, render_resume, track, fit, fitq, interviews, modules, mailtriage
 from core import bullet_bank, review_lists, workmode, rolefamily, import_model, fact_guard, rankcache, kb_import
 from core import resume_design, resume_style, import_history, coach, appinfo, page_fit, answer_bullets, kb_questions
+from core import coach_kb
 from server import harness, resume_preview
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -268,8 +269,11 @@ def _answers_list(prof):
     out = []
     for a in fitq.user_answers(prof):
         _where, b = answer_bullets.bullet_of(prof, a.get('id'))
+        extra = {}
+        if a.get('source') == coach_kb.SOURCE:   # "from interview practice", with the session's label while it exists
+            extra = {'from_label': coach_kb.FROM_LABEL, 'session_label': coach_kb.session_label(a.get('coach_session') or '')}
         out.append(dict(a, role_label=labels.get(a.get('role') or a.get('project') or '', ''),
-                        bullet_id=b['id'] if b else '', bullet=b['text'] if b else ''))
+                        bullet_id=b['id'] if b else '', bullet=b['text'] if b else '', **extra))
     return out
 
 
@@ -377,16 +381,23 @@ class Handler(BaseHTTPRequestHandler):
 
     do_HEAD = do_DELETE = do_PATCH = _other
 
-    # A route that loads, changes and saves the profile runs inside _locked(): the profile lock is held from its load
-    # to its save, and its reply is built there but sent only after the lock is let go, so a slow reader of one reply
-    # never holds up a write on another request. A route that only reads (or waits on a provider) takes no lock.
+    # A route that loads, changes and saves the profile runs inside _locked(): the request body is read first, before
+    # the lock is taken, so a slow sender never holds it; the profile lock is held from the load to the save; and the
+    # reply is built there but sent only after the lock is let go, so a slow reader of one reply never holds up a write
+    # on another request. A route that only reads (or waits on a provider) takes no lock.
     _held = None
+    _got = None
+
+    def _preread(self):
+        if getattr(self, 'headers', None) is not None:
+            self._body(MAX_BODY)   # read now and kept for this request (_body), outside the lock
 
     @contextlib.contextmanager
     def _locked(self, yes=True):
         if not yes or self._held is not None:
             yield
             return
+        self._preread()
         self._held = []
         try:
             with PROFILE_LOCK:
@@ -529,6 +540,7 @@ class Handler(BaseHTTPRequestHandler):
             raw = self.rfile.read(n)
         except OSError:
             return self._send(408, {'error': 'The request body did not arrive in time.'})
+        self._got = (self.headers, raw)   # read in full before the lock; never read again under it
         with self._locked():
             return self._put_profile(raw)
 
@@ -581,6 +593,11 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, {'ok': True, 'revision': profile_mod.revision()})
 
     def _body(self, limit):
+        """The request body (None when missing, too large or not received in time). Read once per request: a later
+        call gets the same bytes, so a body read before the profile lock is not read again under it."""
+        got = self._got
+        if got is not None and got[0] is self.headers:
+            return got[1] if got[1] is None or len(got[1]) <= limit else None
         try:
             n = int(self.headers.get('Content-Length') or 0)
         except ValueError:
@@ -588,9 +605,11 @@ class Handler(BaseHTTPRequestHandler):
         if n < 0 or n > limit:
             return None
         try:
-            return self.rfile.read(n)
+            data = self.rfile.read(n)
         except OSError:  # includes the read timeout
-            return None
+            data = None
+        self._got = (self.headers, data)
+        return data
 
     def do_POST(self):
         if not self._gate():
@@ -647,6 +666,9 @@ class Handler(BaseHTTPRequestHandler):
         m = re.match(r'^/api/coach/sessions/([^/]+)/questions/([^/]+)/(notes|story)$', path)
         if m:
             return self._coach(m.group(3), urllib.parse.unquote(m.group(1)), urllib.parse.unquote(m.group(2)))
+        m = re.match(r'^/api/coach/sessions/([^/]+)/kb$', path)
+        if m:   # "Save to my knowledge base": a practice answer or a debrief note, the person's own words only
+            return self._coach_kb(urllib.parse.unquote(m.group(1)))
         m = re.match(r'^/api/coach/sessions/([^/]+)/practice$', path)
         if m:
             return self._coach('start', urllib.parse.unquote(m.group(1)))
@@ -806,7 +828,13 @@ class Handler(BaseHTTPRequestHandler):
             if action == 'drill':
                 return self._send(200, {'ok': True, 'drill': coach.drill_concept(ident, body)})
             if action == 'practice':
-                return self._send(200, {'practice': coach.practice_page(ident, qid)})
+                page = coach.practice_page(ident, qid)
+                try:
+                    prof = profile_mod.load() if profile_mod.exists() else profile_mod.empty_profile()
+                except profile_mod.ProfileError:
+                    prof = profile_mod.empty_profile()
+                page['kb'] = coach_kb.status(prof, ident)   # what was saved to the knowledge base from this session
+                return self._send(200, {'practice': page})
             if action == 'weak':
                 return self._send(200, {'weak': coach.weak_concepts()})
             if action == 'start':
@@ -823,6 +851,31 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(e.code, {'error': str(e)})
         except OSError:
             return self._send(500, {'error': 'The prep session could not be read or saved. Check the data folder.'})
+
+    def _coach_kb(self, sid):
+        with self._locked():
+            return self._coach_kb_in(sid)
+
+    def _coach_kb_in(self, sid):
+        prof = self._picks_profile()
+        if prof is None:
+            return
+        body = self._json_body()
+        if not isinstance(body, dict):
+            return self._send(400, {'error': 'The request body must be a JSON object.'})
+        try:
+            out, saved, new = coach_kb.act(prof, sid, body)
+            if saved is not None:
+                out['places'] = answer_bullets.places(new)
+            return self._send(200, out)
+        except modules.ModuleOff as e:
+            return self._send(409, {'error': str(e), 'enabled': False})
+        except coach_kb.CoachKbError as e:
+            return self._send(e.code, {'error': str(e)})
+        except coach.CoachError as e:
+            return self._send(e.code, {'error': str(e)})
+        except OSError:
+            return self._send(500, {'error': 'Could not save to your knowledge base. Check the data folder.'})
 
     def _mail(self, action):
         body = self._json_body() if action != 'state' else {}

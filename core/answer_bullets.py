@@ -355,7 +355,7 @@ def waiting(profile):
     """The person's answers (source "you", with words) that have not become bullets yet, with any project line
     Common gaps wrote before answers became evidence."""
     done = {b['answer_id'] for b in added(profile)}
-    out = [a for a in profile.get('answers') or [] if a.get('source') == 'you' and (a.get('text') or '').strip()
+    out = [a for a in profile.get('answers') or [] if profile_mod.own_answer(a) and (a.get('text') or '').strip()
            and a.get('id') not in done]
     for pr in profile.get('projects') or []:
         for b in pr.get('bullets') or []:
