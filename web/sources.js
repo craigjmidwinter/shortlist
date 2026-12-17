@@ -4,8 +4,9 @@
   'use strict';
   const JK = window.JK, L = JK.lib, el = JK.el, api = JK.api, button = JK.button, action = JK.action, store = JK.store;
   const state = JK.state;
-  const NAMES = { greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', remotive: 'Remotive', himalayas: 'Himalayas', remoteok: 'RemoteOK',
-                  hn: 'HN Who is hiring', arbeitnow: 'Arbeitnow', adzuna: 'Adzuna', indeed: 'Indeed' };
+  // display names for the sources that fetch: the wired providers (core/postings.PROVIDERS) and the scraper sites
+  // (sources/scrapers.SITES), and nothing else (tests/source_truth_test.py)
+  const NAMES = { greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', indeed: 'Indeed' };
   function nameOf(id) { return NAMES[id] || id; }
 
   function historyImport() {

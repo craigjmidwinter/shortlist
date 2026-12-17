@@ -5,6 +5,7 @@ status: open
 wave: 2
 labels: [source]
 ---
+Status: not built. Shortlist does not fetch from this source.
 ## What
 Read postings from We Work Remotely RSS through the Source interface (sources/base.py).
 ## Acceptance

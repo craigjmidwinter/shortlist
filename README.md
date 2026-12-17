@@ -13,7 +13,7 @@ The app makes exactly these kinds of network calls, and only when you ask:
 
 1. **Model provider**: only if you set one (see "What is sent to the provider"). Either an API key in the environment plus a base URL and model name, or a command you set in `provider.json` that runs on your machine. With neither set, nothing is sent.
 2. **Posting fetch**: a posting URL you paste is fetched once, with the user agent `Shortlist/<version>`.
-3. **Enabled sources**: a job source you turn on (all are off by default) is queried within its documented rate limit. Today: `greenhouse`, `lever` and `ashby`, each per company board name you list in the app's boards settings (stored in `sources.json`). No company list ships with the app.
+3. **Enabled sources**: a job source you turn on (all are off by default) is queried within its documented rate limit. Today: `greenhouse`, `lever` and `ashby`, each per company board name you list in the app's boards settings (stored in `sources.json`). No company list ships with the app. One opt-in scraper, `indeed` (the module `scraper-indeed`, under Modules), reads public job pages on www.indeed.com.
 
 4. **Resume templates** — Only **Preview URL** requests a public HTTPS JSON file at the address you paste (for example, a raw GitHub file). The site must allow cross-origin reads. The browser sends no app token, cookies, referrer, picture or resume. Redirects are refused. The limit is 16 KiB and eight seconds. You can also preview a local file offline.
 

@@ -131,14 +131,26 @@ class ShellSuperset(unittest.TestCase):
             self.assertIn(w, similar.SHELL, w)
             self.assertEqual(toks(w), set(), w)
 
-    # the job-search panel's shell words as this test keeps them: generic English words only, copied here so the list
-    # cannot drift; every one must yield no token in Shortlist
+    # the job-search panel's 53 shell words, kept here so the list cannot drift (generic English words only); every
+    # one must yield no token in Shortlist
     PANEL_SHELL = ('engineer engineering business entry cover clause first actually fifth fourth give given include '
                    'involve involved item line name people person platform resume roughly said second section sixth '
-                   'someone thing third title yourself').split()
+                   'someone thing third title yourself '
+                   'experience team role built system requirement work '
+                   'build bullet company covered including named need organization position posting responsibility '
+                   'responsible say tell').split()
+    # other generic posting words, not the panel's, that must say nothing either
+    GENERIC = ('ability demonstrated familiarity knowledge plus preferred proven relevant skills solid strong '
+               'understanding using years').split()
+
+    def test_generic_posting_words_yield_no_token(self):
+        self.assertEqual(len(self.GENERIC), 14)
+        self.assertEqual([w for w in self.GENERIC if toks(w) or toks(w.capitalize() + ' ' + w.upper())], [])
+        self.assertEqual(set(self.GENERIC) & set(self.PANEL_SHELL), set())
 
     def test_every_panel_shell_word_yields_no_token(self):
-        self.assertEqual(len(self.PANEL_SHELL), 32)
+        self.assertEqual(len(self.PANEL_SHELL), 53)
+        self.assertEqual(len(set(self.PANEL_SHELL)), 53)
         self.assertEqual([w for w in self.PANEL_SHELL if toks(w) or similar.tokens(w)], [])
         self.assertEqual([w for w in self.PANEL_SHELL if toks(w.capitalize() + ' ' + w.upper())], [])
 

@@ -5,6 +5,7 @@ status: open
 wave: 1
 labels: [source]
 ---
+Status: not built. Shortlist does not fetch from this source.
 ## What
 Read postings from Workable public jobs endpoint through the Source interface (sources/base.py).
 ## Acceptance

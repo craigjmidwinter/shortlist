@@ -5,6 +5,7 @@ status: done
 wave: 1
 labels: [source]
 ---
+Status: built (sources/ashby.py, a provider).
 ## What
 Read postings from Ashby job posting API through the Source interface (sources/base.py).
 Shipped: sources/ashby.py (board listing and a pasted posting URL), with tests in tests/sources_test.py and

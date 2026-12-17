@@ -5,6 +5,7 @@ status: done
 wave: 1
 labels: [source]
 ---
+Status: built (sources/greenhouse.py, a provider).
 ## What
 Read postings from Greenhouse job board API through the Source interface (sources/base.py).
 ## Acceptance
