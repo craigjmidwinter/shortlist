@@ -101,19 +101,28 @@ class FitTest(unittest.TestCase):
         self.assertTrue(left)               # more plausible rows exist, but none is ever asked
         self.assertEqual(v['questions'], [])
 
-    def test_unclear_answer_is_asked_once_more_as_a_follow_up(self):
+    def test_a_thin_answer_gets_one_follow_up_and_never_a_third_round(self):
         p = posting(PLAUSIBLE)
         v = fit.view(self.prof, p)
         rid = v['questions'][0]['row_id']
         self.assertFalse(v['questions'][0]['follow_up'])
-        v = fit.answer(self.prof, p, rid, 'unclear')
+        self.assertEqual(v['questions'][0]['state'], 'open')
+        v = fit.answer(self.prof, p, rid, 'yes', 'Ran a small service.')   # no place, no year, no number
         again = next(q for q in v['questions'] if q['row_id'] == rid)
         self.assertTrue(again['follow_up'])
+        self.assertEqual(again['state'], 'following up')
+        self.assertEqual(again['missing'], ['where', 'when', 'number'])
+        self.assertEqual(again['so_far'], 'Ran a small service.')
         self.assertEqual(len(v['questions']), min(5, len(PLAUSIBLE)))   # still within the 5 total
-        with self.assertRaises(fit.FitError):                          # a third ask never happens
-            fit.answer(self.prof, p, rid, 'unclear')
-        v = fit.answer(self.prof, p, rid, 'no')
+        v = fit.answer(self.prof, p, rid, 'yes', 'It was for two teams.')   # still no place or year: the cap
         self.assertNotIn(rid, [q['row_id'] for q in v['questions']])
+        row = next(r for r in v['rows'] if r['id'] == rid)
+        self.assertEqual(row['answer']['state'], 'partial')
+        self.assertEqual(row['answer']['evidence'], 'Ran a small service. It was for two teams.')
+        with self.assertRaises(fit.FitError):                          # a third round never happens
+            fit.answer(self.prof, p, rid, 'yes', 'At Example Corp in 2020.')
+        with self.assertRaises(fit.FitError):                          # "not sure" is gone
+            fit.answer(self.prof, p, PLAUSIBLE and v['questions'][0]['row_id'], 'unclear')
 
     def test_absent_hard_gives_dismissal_and_nice_does_not(self):
         v = fit.view(self.prof, posting(['Strong Python skills', ABSENT_HARD]))
@@ -131,7 +140,7 @@ class FitTest(unittest.TestCase):
         profile_mod.save(self.prof)
         disk = (self.data / 'profile.json').read_text('utf-8')
         q = fit.view(self.prof, p)['questions'][0]
-        v = fit.answer(self.prof, p, q['row_id'], 'yes', 'Ran a Rust service for the reporting team.')
+        v = fit.answer(self.prof, p, q['row_id'], 'yes', 'Ran a Rust service for the reporting team at Example Corp in 2022, used by 3 teams.')
         self.assertEqual((self.data / 'profile.json').read_text('utf-8'), disk)
         self.assertEqual(len(v['proposals']), 1)
         self.assertEqual(v['proposals'][0]['kind'], 'bullet')
@@ -145,7 +154,7 @@ class FitTest(unittest.TestCase):
         self.assertTrue(set(added) <= set(profile_mod.all_ids(saved)))
         self.assertFalse(set(added) & set(profile_mod.all_ids(self.prof)))
         texts = [b['text'] for r in saved['roles'] for b in r['bullets']]
-        self.assertIn('Ran a Rust service for the reporting team.', texts)
+        self.assertIn('Ran a Rust service for the reporting team at Example Corp in 2022, used by 3 teams.', texts)
         self.assertEqual(profile_mod.validate(saved), [])
         with self.assertRaises(fit.FitError):
             fit.confirm(saved, p, q['row_id'])   # once only

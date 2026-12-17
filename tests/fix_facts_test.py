@@ -62,7 +62,7 @@ class Routes(unittest.TestCase):
         base = '/api/postings/%s/questions' % self.pid
         st, v, _ = call(self.srv, base)
         q = next(x for x in v['questions'] if 'Cassandra' in x['requirement'])
-        st, out, _ = call(self.srv, base, 'POST', {'row_id': q['row_id'], 'text': ANSWER, 'role': 'role-1'})
+        st, out, _ = call(self.srv, base, 'POST', {'row_id': q['row_id'], 'text': ANSWER, 'role': 'role-1', 'role_confirmed': True})
         self.assertEqual(st, 200, out)
         return out['saved']['id']
 
@@ -154,7 +154,7 @@ class FitYes(unittest.TestCase):
         return out
 
     def test_after_a_yes_no_skill_exists_that_the_person_did_not_type(self):
-        sentence = 'Ran a Rust service for the reporting team.'
+        sentence = 'Ran a Rust service for the reporting team at Example Corp in 2022, used by 3 teams.'
         rid, prop = self.yes(sentence)
         self.assertEqual(prop['skill_hint'], 'rust')
         added, new = fit.confirm(self.prof, self.posting, rid, sentence)
@@ -165,7 +165,7 @@ class FitYes(unittest.TestCase):
         self.assertEqual(profile_mod.load(), new)
 
     def test_a_skill_is_added_only_as_the_person_typed_it(self):
-        sentence = 'Ran a Rust service for the reporting team.'
+        sentence = 'Ran a Rust service for the reporting team at Example Corp in 2022, used by 3 teams.'
         rid, _ = self.yes(sentence)
         added, new = fit.confirm(self.prof, self.posting, rid, sentence, skill='  Rust   (async services) ')
         self.assertEqual(len(added), 2)
@@ -174,7 +174,7 @@ class FitYes(unittest.TestCase):
     def test_a_typed_skill_on_the_deny_list_is_refused(self):
         self.prof['deny'] = ['async services']
         profile_mod.save(self.prof)
-        rid, _ = self.yes('Ran a Rust service for the reporting team.')
+        rid, _ = self.yes('Ran a Rust service for the reporting team at Example Corp in 2022, used by 3 teams.')
         with self.assertRaises(fit.FitError):
             fit.confirm(self.prof, self.posting, rid, skill='Rust async services')
         self.assertEqual(profile_mod.load(), self.prof)

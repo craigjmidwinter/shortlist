@@ -6,7 +6,7 @@ port, checks /api/health and that the first page is the onboarding host, then st
   python3 tools/quickstart_check.py            check HEAD of this repo
   python3 tools/quickstart_check.py --control  delete one quickstart line from a scratch copy; must print FAIL
 """
-import json, os, re, shutil, socket, subprocess, sys, tempfile, time, urllib.error, urllib.request
+import json, os, re, shutil, signal, socket, subprocess, sys, tempfile, time, urllib.error, urllib.request
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -40,17 +40,49 @@ def get(url, headers=None):
         return None, ''
 
 
-def stop(proc):
-    if proc.poll() is not None:
-        return
-    if os.name == 'nt':
-        subprocess.run(['taskkill', '/PID', str(proc.pid), '/T', '/F'], capture_output=True)
-    else:
-        proc.terminate()
+def launch(cmd, cwd, env, stdout=subprocess.DEVNULL):
+    """Run the quickstart command in a process group of its own, so stop() can end the server and its children
+    (the command runs through a shell: `npm start` -> sh -> python3 server/app.py)."""
+    extra = {'creationflags': subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == 'nt' else {'start_new_session': True}
+    return subprocess.Popen(cmd, shell=True, cwd=cwd, env=env, stdout=stdout, stderr=subprocess.DEVNULL, **extra)
+
+
+def _group_alive(pgid):
     try:
-        proc.wait(10)
+        os.killpg(pgid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+
+
+def stop(proc, grace=10):
+    """End the process the check started and every process in its group: TERM, then KILL after `grace` seconds,
+    then wait until none is left. Safe to call more than once."""
+    if os.name == 'nt':
+        if proc.poll() is None:
+            subprocess.run(['taskkill', '/PID', str(proc.pid), '/T', '/F'], capture_output=True)
+        proc.wait(grace)
+        return
+    pgid = proc.pid   # start_new_session: the group id is the leader's pid
+    for sig, wait in ((signal.SIGTERM, grace), (signal.SIGKILL, grace)):
+        try:
+            os.killpg(pgid, sig)
+        except ProcessLookupError:
+            break
+        end = time.time() + wait
+        while time.time() < end:
+            proc.poll()   # reap the leader so the group can empty
+            if not _group_alive(pgid):
+                break
+            time.sleep(0.1)
+        if not _group_alive(pgid):
+            break
+    try:
+        proc.wait(grace)
     except subprocess.TimeoutExpired:
-        proc.kill()
+        pass
 
 
 def rmtree(p):
@@ -80,7 +112,7 @@ def check(control):
         cmd = cmds[-1]
         port = free_port()
         env = dict(os.environ, SHORTLIST_PORT=str(port), SHORTLIST_DATA=str(tmp / 'data'))
-        proc = subprocess.Popen(cmd, shell=True, cwd=clone, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        proc = launch(cmd, clone, env)
         base = 'http://127.0.0.1:%d' % port
         end = time.time() + 30
         while time.time() < end and get(base + '/api/health')[0] is None:
@@ -102,13 +134,20 @@ def check(control):
         if "upload()" not in js or "data-screen': 'onboarding'" not in js:
             return 'first page is not the onboarding host'
         return None
-    finally:
+    finally:   # every exit path, a return, an exception or a signal (see main): the server and its children end
         if proc:
             stop(proc)
         rmtree(tmp)
 
 
+def _exit_on_signal(signum, _frame):
+    raise SystemExit(128 + signum)   # unwinds through check()'s finally, which stops the server's process group
+
+
 def main():
+    for name in ('SIGTERM', 'SIGHUP', 'SIGINT'):
+        if hasattr(signal, name):
+            signal.signal(getattr(signal, name), _exit_on_signal)
     control = '--control' in sys.argv
     why = check(control)
     if why:

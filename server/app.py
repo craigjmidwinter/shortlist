@@ -586,12 +586,12 @@ class Handler(BaseHTTPRequestHandler):
         m = re.match(r'^/api/interviews/([^/]+)(/delete)?$', path)
         if m:
             return self._interviews('delete' if m.group(2) else 'edit', urllib.parse.unquote(m.group(1)))
-        m = re.match(r'^/api/postings/(.+)/fit/(answer|confirm)$', path)
+        m = re.match(r'^/api/postings/(.+)/fit/(answer|confirm|undo)$', path)
         if m:
             return self._fit(urllib.parse.unquote(m.group(1)), m.group(2))
-        m = re.match(r'^/api/postings/(.+)/questions(/skip)?$', path)
+        m = re.match(r'^/api/postings/(.+)/questions(/skip|/undo)?$', path)
         if m:
-            return self._questions(urllib.parse.unquote(m.group(1)), 'skip' if m.group(2) else 'answer')
+            return self._questions(urllib.parse.unquote(m.group(1)), (m.group(2) or '/answer')[1:])
         m = re.match(r'^/api/answers/([^/]+)/delete$', path)
         if m:
             return self._answer_change(urllib.parse.unquote(m.group(1)), 'delete')
@@ -856,6 +856,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(422, {'error': 'row_id is required.'})
             if action == 'answer':
                 return self._send(200, fit.answer(prof, posting, rid, body.get('answer'), body.get('evidence', ''), pid))
+            if action == 'undo':   # reopen a declined question, once
+                return self._send(200, fit.undo(prof, posting, rid, pid))
             added, new = fit.confirm(prof, posting, rid, body.get('text'), body.get('role_id'), pid, body.get('skill'))
             out = fit.view(new, posting, pid)
             out['added'] = added
@@ -894,7 +896,7 @@ class Handler(BaseHTTPRequestHandler):
         roles = [{'id': r['id'], 'label': labels.get(r['id'], r['id'])} for r in prof.get('roles') or []]
         answers = [dict(a, role_label=labels.get(a.get('role') or '', '')) for a in fitq.user_answers(prof)]
         return {'posting_id': pid, 'questions': fitq.questions(prof, posting, pid), 'answers': answers, 'roles': roles,
-                'max_text': fitq.MAX_TEXT}
+                'declined': fitq.declined(prof, posting, pid), 'max_text': fitq.MAX_TEXT}
 
     def _design_measure(self, prof):
         opts = resume_design.design()
@@ -929,11 +931,19 @@ class Handler(BaseHTTPRequestHandler):
             body = self._json_body()
             if not isinstance(body, dict) or not isinstance(body.get('row_id'), str):
                 return self._send(422, {'error': 'row_id is required.'})
-            if action == 'skip':
-                fitq.skip(prof, posting, pid, body['row_id'])
+            if action == 'skip':   # a skip, or exit "never": "I have never done that"
+                fitq.skip(prof, posting, pid, body['row_id'], body.get('exit'))
                 return self._send(200, self._questions_view(prof, posting, pid))
-            entry, new = fitq.save_answer(prof, posting, pid, body['row_id'], body.get('text'), body.get('role'))
+            if action == 'undo':   # reopen a declined question, once
+                fitq.undo(prof, posting, pid, body['row_id'])
+                return self._send(200, self._questions_view(prof, posting, pid))
+            # role_confirmed: the person changed the job selector or pressed "Yes, at <role>"; the app's preselection
+            # alone is not their answer
+            entry, new = fitq.save_answer(prof, posting, pid, body['row_id'], body.get('text'), body.get('role'),
+                                          body.get('exit'), body.get('role_confirmed') is True)
             out = self._questions_view(new, posting, pid)
+            if entry is None:   # thin: the one follow-up is open, nothing is saved to the profile yet
+                return self._send(200, out)
             out['saved'] = entry
             d = tailor_mod.load_draft(pid)
             if d is not None and entry.get('role'):

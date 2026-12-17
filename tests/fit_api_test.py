@@ -84,7 +84,7 @@ class FitApiTest(unittest.TestCase):
         q = next(x for x in v['questions'] if 'Rust' in x['requirement'])
         st, v = call(self.base, self.url + '/answer', 'POST', {'row_id': q['row_id'], 'answer': 'yes', 'evidence': ''})
         self.assertEqual(st, 422)
-        st, v = call(self.base, self.url + '/answer', 'POST', {'row_id': q['row_id'], 'answer': 'yes', 'evidence': 'Ran a Rust service for reports.'})
+        st, v = call(self.base, self.url + '/answer', 'POST', {'row_id': q['row_id'], 'answer': 'yes', 'evidence': 'Ran a Rust service for reports at Example Corp in 2022, used by 40 people.'})
         self.assertEqual(st, 200)
         self.assertEqual(len(v['proposals']), 1)
         disk = (self.data / 'profile.json').read_text('utf-8')
@@ -96,7 +96,7 @@ class FitApiTest(unittest.TestCase):
         self.assertEqual(len(v['added']), 2)
         saved = json.loads((self.data / 'profile.json').read_text('utf-8'))
         self.assertIn('Rust', [s['name'] for s in saved['skills']])
-        self.assertIn('Ran a Rust service for reports.', [b['text'] for r in saved['roles'] for b in r['bullets']])
+        self.assertIn('Ran a Rust service for reports at Example Corp in 2022, used by 40 people.', [b['text'] for r in saved['roles'] for b in r['bullets']])
         self.assertEqual(v['proposals'], [])
         row = next(r for r in v['rows'] if 'Rust' in r['requirement'])
         self.assertEqual(row['status'], 'evidenced')     # derived again from the grown profile

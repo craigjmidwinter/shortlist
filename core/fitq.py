@@ -12,12 +12,22 @@ it: no skill, no number, no employer. `role` is the job the person said it belon
 knowledge base only. A role-linked answer is then a resume line like the role's own bullets: tailoring may cite
 it, and core/tailor puts it on the resume word for word, cited by its id.
 Skips are kept per posting in <data>/fit.json, next to the fit check's own state.
+
+Each answer is checked for its shape (core/answer_shape.py: where, when, a number; plain code, no model). A thin one
+gets ONE follow-up naming only what is missing, with the reason; the answer and the follow-up are saved together, in
+the person's words. Two exits on every question and follow-up: "I have never done that" declines it, "That's all I
+have" saves what was written as partial; either way it is recorded and never asked again for that posting. The
+answer entry keeps its state (complete or partial); a declined question is listed with its state and an undo that
+reopens it once. The job the app preselects is its guess: it counts as "where" only when the person changed or
+confirmed the selector, else the follow-up asks "Was this at <role>, or somewhere else?". A sentence waiting
+for its follow-up is kept under the posting's `q_pending` in fit.json, not in the profile. Common gaps use the same
+check, the same follow-up and the same exits (its waiting sentence is under `_common_pending`).
 """
 import json
 import re
 from datetime import date
 
-from . import bullet_bank, fact_guard, fit, match, profile as profile_mod, tailor
+from . import answer_shape as shape, bullet_bank, fact_guard, fit, match, profile as profile_mod, tailor
 
 MAX_QUESTIONS = 5
 MAX_TEXT = 300
@@ -64,8 +74,42 @@ def questions(profile, posting, pid):
     gaps = [r for r in rows if r['status'] in GAPS and r['id'] not in done
             and match.requirement_topic(r['requirement']) not in common_done]
     gaps.sort(key=lambda r: (not r['hard'], GAPS.index(r['status'])))
-    return [{'row_id': r['id'], 'requirement': r['requirement'], 'status': r['status'], 'hard': r['hard'],
-             'question': question_text(r), 'role': _suggest_role(profile, r)} for r in gaps[:MAX_QUESTIONS]]
+    pending = fit._entry(state, pid).get('q_pending') or {}
+    out = []
+    for r in gaps[:MAX_QUESTIONS]:
+        role = _suggest_role(profile, r)
+        q = {'row_id': r['id'], 'requirement': r['requirement'], 'status': r['status'], 'hard': r['hard'],
+             'question': question_text(r), 'role': role, 'state': shape.OPEN, 'follow_up': False,
+             'would_add': shape.would_add(profile, r['requirement'], role), 'exits': shape.EXIT_LABELS}
+        if r['id'] in pending:
+            q.update(shape.pending_view(pending[r['id']]))
+            q['role'] = pending[r['id']].get('role', role)
+        out.append(q)
+    return out
+
+
+def declined(profile, posting, pid):
+    """The questions declined for this posting ("I have never done that"), for the answers list."""
+    names = {r['id']: r['requirement'] for r in fit.rows_for(profile, posting)}
+    e = fit._entry(fit._load(), pid)
+    again = set(e.get('reopened') or [])
+    return [{'row_id': i, 'requirement': names[i], 'state': shape.DECLINED, 'undo': i not in again}
+            for i in e.get('declined') or [] if i in names]
+
+
+def undo(profile, posting, pid, row_id):
+    """Reopen a declined question, once: it is asked again; declined a second time, it stays declined."""
+    state = fit._load()
+    e = fit._entry(state, pid)
+    if row_id not in (e.get('declined') or []):
+        raise QuestionError('That question is not declined.', 409)
+    if row_id in (e.get('reopened') or []):
+        raise QuestionError('That question was already reopened once.', 409)
+    e['declined'] = [i for i in e['declined'] if i != row_id]
+    e['skipped'] = [i for i in e.get('skipped') or [] if i != row_id]
+    e['reopened'] = list(e.get('reopened') or []) + [row_id]
+    state[pid] = e
+    fit._save(state)
 
 
 def _clean(text):
@@ -92,28 +136,57 @@ def _new_id(taken):
     return 'ans-%d' % n
 
 
-def save_answer(profile, posting, pid, row_id, text, role):
-    """Add the answer to the profile and save it. Returns (answer entry, new profile)."""
+def save_answer(profile, posting, pid, row_id, text, role, exit_=None, role_confirmed=False):
+    """One round of an open question. The answer (with the follow-up's words, if one was asked) goes to the
+    profile when it is complete, when the follow-up was answered, or with "That's all I have" (exit_ 'enough').
+    role_confirmed: the person changed the job selector or confirmed it ("Yes, at <role>"); an untouched preselected
+    job is the app's guess and does not count as "where".
+    Returns (answer entry, new profile), or (None, profile) while the one follow-up is open."""
     row = next((r for r in fit.rows_for(profile, posting) if r['id'] == row_id), None)
     if row is None or row['status'] not in GAPS:
         raise QuestionError('That is not an open question for this posting.', 409)
-    t = _clean(text)
+    if exit_ not in (None, shape.ENOUGH):
+        raise QuestionError('Unknown choice.')
+    state = fit._load()
+    pe = fit._entry(state, pid)
+    pending = (pe.get('q_pending') or {}).get(row_id)
+    typed = re.sub(r'\s+', ' ', text if isinstance(text, str) else '').strip()
+    t = _clean(shape.merge(pending['text'], typed) if pending else typed)
     role = role if isinstance(role, str) else ''
     _check(profile, t, role)
+    chosen = shape.place(role, _suggest_role(profile, row), role_confirmed)
+    gaps = shape.missing(t, profile, chosen) if exit_ is None else []
+    status, ask_again = shape.settle(2 if pending else 1, gaps, exit_)
+    if ask_again:
+        pe.setdefault('q_pending', {})[row_id] = {'text': t, 'missing': gaps, 'role': role,
+                                                  'offer': shape.offer_for(gaps, profile, role)}
+        state[pid] = pe
+        fit._save(state)
+        return None, profile
     new = json.loads(json.dumps(profile))
     entry = {'id': _new_id(set(profile_mod.all_ids(new))), 'question': question_text(row), 'text': t, 'role': role,
-             'requirement': row['requirement'], 'source': SOURCE, 'added': date.today().isoformat()}
+             'requirement': row['requirement'], 'source': SOURCE, 'added': date.today().isoformat(), 'state': status}
     new.setdefault('answers', []).append(entry)
     _save(new)
+    if pending:
+        pe['q_pending'].pop(row_id, None)
+        state[pid] = pe
+        fit._save(state)
     return entry, new
 
 
-def skip(profile, posting, pid, row_id):
+def skip(profile, posting, pid, row_id, exit_=None):
+    """Skip a question, or decline it (exit_ 'never': "I have never done that"); it is not asked again."""
     if not any(r['id'] == row_id for r in fit.rows_for(profile, posting)):
         raise QuestionError('That is not a question for this posting.', 409)
+    if exit_ not in (None, shape.NEVER):
+        raise QuestionError('Unknown choice.')
     state = fit._load()
     entry = fit._entry(state, pid)
     entry['skipped'] = list(dict.fromkeys(list(entry.get('skipped') or []) + [row_id]))
+    if exit_ == shape.NEVER:
+        entry['declined'] = list(dict.fromkeys(list(entry.get('declined') or []) + [row_id]))
+    (entry.get('q_pending') or {}).pop(row_id, None)
     state[pid] = entry
     fit._save(state)
 
@@ -231,7 +304,7 @@ def common_question(profile, ranked):
         return dict(id=g['id'], requirement=g['requirement'], count=len(g['jobs']), hard=len(g['hard']))
 
 
-def _attach(profile, body, requirement):
+def _attach(profile, body, requirement, status=None):
     """A role answer uses the existing answer list. A project bullet is its own citable KB item."""
     new = json.loads(json.dumps(profile))
     text = _clean(body.get('text'))
@@ -266,7 +339,7 @@ def _attach(profile, body, requirement):
         _check(new, text, target)
         new['answers'].append(dict(id=aid, text=text, source=SOURCE, role=target, added=date.today().isoformat(),
                                    question='Have you done this? ' + requirement if requirement else 'Linked bullet',
-                                   requirement=requirement))
+                                   requirement=requirement, **({'state': status} if status else {})))
     why = tailor.check_line(text, [aid], new, tailor._item_index(new), tailor._vocab(new), {})
     if why:
         raise QuestionError(why)
@@ -274,20 +347,78 @@ def _attach(profile, body, requirement):
     return new
 
 
+def common_declined():
+    """Common gaps declined with "I have never done that", for the answers list: each with an undo, once."""
+    state = fit._load()
+    names, again = state.get('_common_req') or {}, set(state.get('_common_reopened') or [])
+    return [{'id': k, 'requirement': names.get(k, k), 'state': shape.DECLINED, 'undo': k not in again}
+            for k, v in sorted((state.get('_common') or {}).items()) if v == 'no']
+
+
+def common_undo(key):
+    """Reopen a declined common gap, once: it is asked again when it still recurs."""
+    state = fit._load()
+    if not isinstance(key, str) or (state.get('_common') or {}).get(key) != 'no':
+        raise QuestionError('That question is not declined.', 409)
+    if key in (state.get('_common_reopened') or []):
+        raise QuestionError('That question was already reopened once.', 409)
+    state['_common'].pop(key)
+    (state.get('_common_state') or {}).pop(key, None)
+    state['_common_reopened'] = list(state.get('_common_reopened') or []) + [key]
+    fit._save(state)
+    return common_declined()
+
+
 def common(profile, postings, body):
     """Recheck the live filter and question before accepting a decision. Linking can stand alone."""
     ranked = [r for r in match.rank(profile, postings) if not r.below_floor or body.get('showBelow') is True]
     action = body.get('action', 'view')
+    if action == 'undo':
+        return {'improved': [], 'declined': common_undo(body.get('id'))}
     q = common_question(profile, ranked) if action != 'link' else None
+    state = fit._load()
+    pending = state.get('_common_pending') or {}
+    near = ''
+    if q:
+        # the matched role, preselected in the target field: the app's guess, which is not "where" by itself
+        near = fit._row_role(profile, {'evidence': fit._near(profile, q['requirement'])}) or ''
+        q.update(state=shape.OPEN, follow_up=False, would_add=shape.would_add(profile, q['requirement'], near),
+                 exits=shape.EXIT_LABELS, target=near)
+        if q['id'] in pending:
+            q.update(shape.pending_view(pending[q['id']]))
     if action == 'view':
-        return {'question': q, 'max_text': MAX_TEXT, 'bank': bullet_bank.page()}
-    if action not in ('yes', 'no', 'skip', 'link'):
+        return {'question': q, 'max_text': MAX_TEXT, 'bank': bullet_bank.page(), 'declined': common_declined()}
+    if action not in ('yes', 'no', 'skip', 'link', 'enough'):
         raise QuestionError('Unknown action.')
     if action != 'link' and (not q or q['id'] != body.get('id')):
         raise QuestionError('The open question changed. Reopen the list.', 409)
     result = {'improved': []}
-    if action in ('yes', 'link'):
-        requirement = q['requirement'] if action == 'yes' else ''
+    status = None
+    if action in ('yes', 'enough') and 'candidate' not in body:
+        # the shape check: a thin answer gets one follow-up naming only what is missing; the answer and its
+        # follow-up are saved together. "That's all I have" (enough) saves what was written as partial.
+        was = pending.get(q['id'])
+        typed = shape.merge(body.get('text') if isinstance(body.get('text'), str) else '',
+                            body.get('impact') if isinstance(body.get('impact'), str) else '')
+        text = shape.merge(was['text'], typed) if was else typed
+        if not text.strip():
+            raise QuestionError('Type your answer first, or choose "I have never done that".')
+        text = _clean(text)
+        target = body.get('target') if isinstance(body.get('target'), str) else ''
+        chosen = shape.place(target, near, body.get('target_confirmed'))
+        gaps = shape.missing(text, profile, chosen) if action == 'yes' else []
+        status, ask_again = shape.settle(2 if was else 1, gaps, shape.ENOUGH if action == 'enough' else None)
+        if ask_again:
+            if fact_guard.deny_match(text, fact_guard.deny_list(profile)):
+                raise QuestionError('That text matches your deny list.')
+            state.setdefault('_common_pending', {})[q['id']] = {'text': text, 'missing': gaps,
+                                                                'offer': shape.offer_for(gaps, profile, target)}
+            fit._save(state)
+            q.update(shape.pending_view(state['_common_pending'][q['id']]))
+            return {'improved': [], 'question': q, 'follow_up': shape.pending_view(state['_common_pending'][q['id']])}
+        body = dict(body, text=text, impact='')
+    if action in ('yes', 'link', 'enough'):
+        requirement = q['requirement'] if action != 'link' else ''
         if 'candidate' in body:
             with bullet_bank.lock:
                 lines = bullet_bank.read()
@@ -299,7 +430,7 @@ def common(profile, postings, body):
                 del lines[index]
                 bullet_bank.save(lines)
         else:
-            new = _attach(profile, body, requirement)
+            new = _attach(profile, body, requirement, status)
         result['profile'] = new
         before = {r.posting_id: r.score for r in ranked}
         for r in match.rank(new, [j.posting for j in ranked]):
@@ -308,6 +439,11 @@ def common(profile, postings, body):
                                                before=before[r.posting_id], after=r.score))
     if action != 'link':
         state = fit._load()
-        state.setdefault('_common', {})[q['id']] = action
+        state.setdefault('_common', {})[q['id']] = 'yes' if action == 'enough' else action
+        state.setdefault('_common_req', {})[q['id']] = q['requirement']
+        # complete, partial, or declined ("I have never done that": no); a skip is only a skip
+        state.setdefault('_common_state', {})[q['id']] = status or (shape.DECLINED if action == 'no' else
+                                                                    shape.COMPLETE if action == 'yes' else 'skipped')
+        (state.get('_common_pending') or {}).pop(q['id'], None)
         fit._save(state)
     return result

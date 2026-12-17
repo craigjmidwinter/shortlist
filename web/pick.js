@@ -461,20 +461,41 @@
           const ta = el('textarea', { rows: '2', 'class': 'fitq-text', maxlength: String(v.max_text || 300), 'aria-label': 'Your answer: ' + q.requirement });
           const sel = roleSelect(v.roles || [], q.role, 'Which job was this at?');
           const msg = el('p', { 'class': 'inline-error', role: 'alert', hidden: 'hidden' });
-          const save = button('Save answer', { 'class': 'primary small fitq-save' }, function () {
+          const exits = q.exits || { never: 'I have never done that', enough: "That's all I have" };
+          // the preselected job is the app's guess: it counts as "where" only once the person changes or confirms it
+          let touched = false;
+          sel.addEventListener('change', function () { touched = true; });
+          function send(btn, exit, confirmRole) {
             if (dirty) { msg.hidden = false; msg.textContent = 'Save or discard your edits to the draft first: saving an answer re-makes the draft.'; return; }
-            action(save, { busy: 'Saving…', host: msg, timeout: 120000,
-              run: function (sig) { return api('POST', base, { row_id: q.row_id, text: ta.value, role: sel.value }, sig); },
-              done: function (b) { JK.announce('Answer saved to your profile.'); if (b.draft) onDraft(b.draft); else paint(b); } });
-          });
+            const body = { row_id: q.row_id, text: ta.value, role: confirmRole || sel.value, role_confirmed: touched || !!confirmRole };
+            if (exit) body.exit = exit;
+            action(btn, { busy: 'Saving…', host: msg, timeout: 120000,
+              run: function (sig) { return api('POST', base, body, sig); },
+              done: function (b) {
+                if (!b.saved) { JK.announce('One follow-up question.'); paint(b); return; }
+                JK.announce('Answer saved to your profile' + (b.saved.state === 'partial' ? ', as partial.' : '.'));
+                if (b.draft) onDraft(b.draft); else paint(b);
+              } });
+          }
+          const save = button(q.follow_up ? 'Add to my answer' : 'Save answer', { 'class': 'primary small fitq-save' }, function () { send(save); });
+          const enough = button(exits.enough, { 'class': 'small fitq-enough' }, function () { send(enough, 'enough'); });
+          const offer = q.follow_up && q.offer ? button('Yes, at ' + q.offer.label, { 'class': 'small fitq-offer-yes' }, function () { send(offer, null, q.offer.id); }) : null;
           const skip = button('Skip', { 'class': 'small fitq-skip' }, function () {
             action(skip, { busy: 'Skipping…', host: msg, run: function (sig) { return api('POST', base + '/skip', { row_id: q.row_id }, sig); }, done: paint });
           });
-          box.appendChild(el('div', { 'class': 'fitq', 'data-row': q.row_id }, [
-            el('p', {}, [el('b', { text: q.requirement }), el('span', { 'class': 'muted', text: q.hard ? '  (required)' : '  (nice to have)' })]),
-            el('p', { 'class': 'muted', text: q.question }),
+          const never = button(exits.never, { 'class': 'small fitq-never' }, function () {
+            action(never, { busy: 'Saving…', host: msg, run: function (sig) { return api('POST', base + '/skip', { row_id: q.row_id, exit: 'never' }, sig); }, done: paint });
+          });
+          const head = q.follow_up
+            ? [el('p', { 'class': 'fitq-so-far' }, [el('span', { 'class': 'muted', text: 'You said: ' }), el('q', { text: q.so_far })]),
+               el('p', { 'class': 'fitq-follow-up', text: q.follow_up_question }), el('p', { 'class': 'muted fitq-reason', text: q.reason })]
+            : [el('p', { 'class': 'muted', text: q.question })];
+          box.appendChild(el('div', { 'class': 'fitq', 'data-row': q.row_id, 'data-state': q.state || 'open' }, [
+            el('p', {}, [el('b', { text: q.requirement }), el('span', { 'class': 'muted', text: q.hard ? '  (required)' : '  (nice to have)' })])]
+            .concat(head).concat([
+            el('p', { 'class': 'muted fitq-would-add', text: q.would_add || '' }),
             ta, el('label', { 'class': 'field' }, [el('span', { text: 'Where did you do this?' }), sel]),
-            el('p', { 'class': 'actions' }, [save, skip]), msg]));
+            el('p', { 'class': 'actions' }, (offer ? [offer] : []).concat([save, enough, never, skip])), msg])));
         });
         const ans = v.answers || [];
         if (ans.length) {
@@ -485,7 +506,7 @@
             function view() {
               li.textContent = '';
               li.appendChild(el('q', { 'class': 'fitq-answer-text', text: a.text }));
-              li.appendChild(el('span', { 'class': 'muted', text: ' \u2014 ' + (a.role_label ? 'at ' + a.role_label : a.posting_label || 'not tied to one job') + '; answers: ' + (a.requirement || a.question) + ' (' + a.id + ', added ' + (a.added || '') + ')' }));
+              li.appendChild(el('span', { 'class': 'muted', text: ' \u2014 ' + (a.role_label ? 'at ' + a.role_label : a.posting_label || 'not tied to one job') + '; answers: ' + (a.requirement || a.question) + ' (' + a.id + ', ' + (a.state || 'complete') + ', added ' + (a.added || '') + ')' }));
               const edit = button('Edit', { 'class': 'small link fitq-edit' }, function () { editor(); });
               const del = button('Delete', { 'class': 'small link del fitq-delete' }, function () {
                 if (!window.confirm('Delete this answer from your profile? Resume lines that use it are removed too.')) return;
@@ -512,6 +533,20 @@
             return li;
           })));
         }
+        declinedList(v);
+      }
+      function declinedList(v) {
+        const d = v.declined || [];
+        if (!d.length) return;
+        box.appendChild(el('h3', { text: 'Declined (' + d.length + ')' }));
+        box.appendChild(el('ul', { id: 'fitq-declined' }, d.map(function (x) {
+          const msg = el('p', { 'class': 'inline-error', role: 'alert', hidden: 'hidden' });
+          const undo = x.undo ? button('Undo', { 'class': 'small link fitq-undo' }, function () {
+            action(undo, { busy: 'Reopening…', host: msg, run: function (sig) { return api('POST', base + '/undo', { row_id: x.row_id }, sig); },
+              done: function (b) { JK.announce('Question reopened.'); paint(b); } });
+          }) : null;
+          return el('li', { 'data-row': x.row_id }, [el('span', { text: x.requirement }), el('span', { 'class': 'muted', text: ' \u2014 ' + x.state }), undo, msg]);
+        })));
       }
       function reload(draftToo) {
         if (draftToo && !dirty) return load();

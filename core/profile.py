@@ -274,7 +274,7 @@ def validate(data):
         # optional: what a fit question on a pick adds (core/fitq.py): the job it belongs to ('' for none), the
         # posting requirement it answers, who wrote it ("you") and the day it was added
         _items(data['answers'], ve, 'answers', ('question', 'text'), texts=('question', 'text'),
-               optional=('role', 'requirement', 'source', 'added', 'import_key', 'posting_id', 'posting_label'))
+               optional=('role', 'requirement', 'source', 'added', 'import_key', 'posting_id', 'posting_label', 'state'))
         # a `role` that is no longer in the profile (the job was deleted) is not an error: tailoring ignores it, so
         # the answer stays in the knowledge base and off the resume until it is tied to a job again
     for k in ('headlines', 'competencies'):

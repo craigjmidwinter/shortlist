@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'tools')]
-from core import page_fit, render_resume as rr, resume_style  # noqa: E402
+from core import page_fit, render_resume as rr, resume_style, tailor  # noqa: E402
 import page_fill_bars as bars  # noqa: E402
 
 BEFORE = {
@@ -97,6 +97,39 @@ class Bars(unittest.TestCase):
         for key, res, _ in self.each():
             with self.subTest(key=key):
                 self.assertEqual(resume_style.fit_values(res.spacing), (res.spacing['lh'], res.spacing['gap'], res.spacing['size']))
+
+
+
+@unittest.skipUnless(rr.find_browser() and shutil.which('pdftotext'), 'needs a print browser and pdftotext')
+class CompactCell(unittest.TestCase):
+    """One fixture cell in the compact older-role form: robin-long, Classic, Letter, its oldest role kept as one line
+    (title, company, dates) with no bullets, as the trim order leaves it (core/tailor._trim, C1 and C2). Fitted
+    and printed like every other cell, one browser at a time."""
+
+    def test_the_compact_form_prints_as_one_line_with_nothing_bare(self):
+        prof = bars.fixture('tests/fixtures/robin-long.json', 'Letter')
+        draft = tailor.whole_draft(prof)
+        old = draft.roles[-1]
+        old['compact'], old['bullets'] = True, []
+        role = next(r for r in prof['roles'] if r['id'] == old['role_id'])
+        res = page_fit.fit_resume(prof, {'style': resume_style.PRESETS['Classic'], 'rgb': ''}, bars.MAX_PAGES, draft=draft)
+        self.assertEqual(res.doc.count('class="entry compact"'), 1)
+        compact = [u for u in page_fit.units(res.doc) if u.compact]
+        self.assertEqual([u.kind for u in compact], ['org'])   # one line, nothing under it
+        self.assertIn('%s, %s' % (role['title'], role['company']), compact[0].text)
+        self.assertIn(role['start'][:4], compact[0].text)
+        # on the page: title, company and the dates on one printed line
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            pdf = Path(d) / 'cell.pdf'
+            pdf.write_bytes(res.layout.pdf)
+            _sizes, lines = page_fit.bbox_lines(pdf)
+        at = [(p, y0) for p, _x, y0, _y1, t in lines if role['title'] in t and role['company'] in t]
+        self.assertEqual(len(at), 1, lines)
+        same = ' '.join(t for p, _x, y0, _y1, t in lines if p == at[0][0] and abs(y0 - at[0][1]) < 2)
+        self.assertIn(role['start'][:4], same)
+        self.assertLessEqual(res.layout.pages, bars.MAX_PAGES)
+        self.assertEqual((res.layout.defects, res.layout.empty, res.layout.coverage), ([], [], 1.0))
 
 
 if __name__ == '__main__':

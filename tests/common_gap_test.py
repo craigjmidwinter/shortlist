@@ -41,10 +41,10 @@ class CommonGapTest(unittest.TestCase):
         self.assertEqual((q['id'], q['count']), ('kafka', 3))
         self.assertIsNone(fitq.common(self.p, self.jobs[:1], {})['question'])
         out = fitq.common(self.p, self.jobs, dict(action='yes', id=q['id'], target='p1',
-                          text=' Ran Kafka streams. ', impact='Reduced delays by 20%.'))
+                          text=' Ran Kafka streams in 2023. ', impact='Reduced delays by 20%.'))
         p = profile.load()
         b = p['projects'][0]['bullets'][0]
-        self.assertEqual((b['source'], b['text']), ('you', 'Ran Kafka streams. Reduced delays by 20%.'))
+        self.assertEqual((b['source'], b['text']), ('you', 'Ran Kafka streams in 2023. Reduced delays by 20%.'))
         self.assertEqual(p['skills'], [])
         self.assertEqual({r['id'] for r in out['improved'] if r['after'] > r['before']}, {'1', '2', '3'})
         self.assertIn(b['id'], fit.rows_for(p, self.jobs[2])[0]['evidence'])
@@ -73,7 +73,7 @@ class CommonGapTest(unittest.TestCase):
                     fitq.common(self.p, self.jobs, dict(action=action, id='kafka', text=text, impact=impact, target='p1'))
         self.assertEqual(fit._load(), {})
         self.assertFalse(profile.load()['projects'][0]['bullets'])
-        out = fitq.common(self.p, self.jobs, dict(action='yes', id='kafka', text='Built reports.',
+        out = fitq.common(self.p, self.jobs, dict(action='yes', id='kafka', text='Built 12 reports in 2021.',
                           target='+role', name='Developer', company='Example Corp'))
         p = profile.load()
         self.assertEqual(p['answers'][0]['role'], p['roles'][0]['id'])

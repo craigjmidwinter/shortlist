@@ -33,7 +33,7 @@ Code: `core/profile.py`. Example: `fixtures/robin-profile.json` (invented).
 | `skills[]` | object | `id`, `name`, `category` |
 | `education[]` | object | `id`, `school`, `degree`, `start`, `end` |
 | `stories[]` | object | `id`, `title`, `text`, `tags` (list of text) |
-| `answers[]` | object | `id`, `question`, `text`; optional `role` (a role id, or empty), `requirement`, `source`, `added`. A fit question on a pick saves your answer here with `source` `"you"`: the text is exactly what you typed, and with a `role` it can be placed on a resume under that job, word for word and cited by its id |
+| `answers[]` | object | `id`, `question`, `text`; optional `role` (a role id, or empty), `requirement`, `source`, `added`, `state` (`complete`, or `partial` when you chose "That's all I have" or the one follow-up left something unnamed). A fit question on a pick saves your answer here with `source` `"you"`: the text is exactly what you typed (with your follow-up, if one was asked), and with a `role` it can be placed on a resume under that job, word for word and cited by its id |
 | `headlines[]` | object | optional. `id`, `text`: short positioning lines you write, such as "Staff platform engineer". One is shown under your name; tailoring picks the one that fits the posting and cites it. Never an employer's name |
 | `competencies[]` | object | optional. `id`, `text`: a short list of strength areas, shown as one line after the summary |
 | `projects[]` | object | optional. `id`, `name`, `url`, `bullets[]` (`id`, `text`): shown as a Projects section |

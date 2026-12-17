@@ -11,7 +11,11 @@ jobs:
       - run: python3 tools/standards_check.py control && python3 tools/standards_check.py check && python3 tools/contrast.py
       - name: PDF text extractor for the reading-order check (pdftotext)
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils && pdftotext -v
-      - run: python3 -m unittest discover -s tests -p "*_test.py"
+      - name: unittest
+        shell: bash
+        run: python3 -m unittest discover -s tests -p "*_test.py" 2>&1 | tee unittest.log
+      - name: No skipped tests (reads the unittest summary line)
+        run: python3 tools/no_skips.py unittest.log
       - run: python3 tools/ats_gate.py
       - run: python3 tools/quickstart_check.py && python3 tools/quickstart_check.py --control
       - run: python3 tools/container_check.py && python3 tools/container_check.py --control

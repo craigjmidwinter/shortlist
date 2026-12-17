@@ -685,14 +685,19 @@
           el('thead', {}, [el('tr', {}, [el('th', { text: 'Requirement' }), el('th', { text: 'Status' }), el('th', { text: 'Evidence from your profile' })])]),
           el('tbody', {}, v.rows.map(function (r) {
             const ev = (r.evidence || []).map(function (i) { return (v.labels && v.labels[i]) || i; }).join('; ');
-            const ans = r.answer ? ' (you said ' + r.answer.answer + (r.answer.confirmed ? ', added to profile' : '') + ')' : '';
+            const ans = r.answer ? ' (' + (r.answer.state || (r.answer.answer === 'no' ? 'declined' : 'complete')) + (r.answer.confirmed ? ', added to profile' : '') + ')' : '';
+            // a declined question can be reopened once
+            const undo = r.answer && r.answer.undo ? el('button', { type: 'button', 'class': 'link small fit-undo', text: 'Undo', onclick: async function () {
+              const u = await api('POST', base + '/undo', { row_id: r.id });
+              if (u.ok) load(u.body, 'Question reopened.');
+            } }) : null;
             return el('tr', { 'data-row': r.id }, [
               el('td', { text: r.requirement + (r.hard ? '' : ' (nice to have)') }),
               el('td', {}, [el('span', { 'class': 'badge fit-' + r.status, text: LABEL[r.status] })]),
-              el('td', { text: (ev || 'none') + ans })]);
+              el('td', {}, [el('span', { text: (ev || 'none') + ans }), undo])]);
           }))]));
         if (v.questions.length) {
-          kids.push(el('p', { 'class': 'label fit-round', text: 'Up to ' + v.max_questions + ' questions for this posting; a question is asked at most twice' }));
+          kids.push(el('p', { 'class': 'label fit-round', text: 'Up to ' + v.max_questions + ' questions for this posting; a thin answer gets one follow-up, never more' }));
           v.questions.forEach(function (q) {
             const ev = el('input', { type: 'text', 'class': 'fit-evidence', maxlength: '300', 'aria-label': 'One sentence on what you did' });
             const msg = el('span', { 'class': 'muted', role: 'status' });
@@ -701,11 +706,17 @@
               if (!r.ok) { msg.className = 'caution'; msg.textContent = r.body.error || 'Could not save that.'; return; }
               load(r.body);
             }
-            kids.push(el('div', { 'class': 'fit-question', 'data-row': q.row_id }, [
-              el('p', { text: (q.follow_up ? 'Follow-up, since that was not clear: have you done this: ' : 'Have you done this: ') + q.requirement + '?' }),
-              el('label', { 'class': 'field' }, [el('span', { text: 'If yes, one sentence on what you did' }), ev]),
-              el('p', {}, [el('button', { type: 'button', 'class': 'fit-yes', text: 'Yes', onclick: function () { send('yes'); } }),
-                el('button', { type: 'button', 'class': 'fit-no', text: 'No', onclick: function () { send('no'); } })].concat(q.follow_up ? [] : [el('button', { type: 'button', 'class': 'fit-unsure', text: 'Not sure', onclick: function () { send('unclear'); } })]).concat([msg]))]));
+            const exits = q.exits || { never: 'I have never done that', enough: "That's all I have" };
+            const head = q.follow_up
+              ? [el('p', { text: 'Follow-up on: ' + q.requirement }), el('p', { 'class': 'fit-so-far', text: 'You said: ' + q.so_far }),
+                 el('p', { 'class': 'fit-follow-up', text: q.follow_up_question }), el('p', { 'class': 'muted fit-reason', text: q.reason })]
+              : [el('p', { text: 'Have you done this: ' + q.requirement + '?' })];
+            kids.push(el('div', { 'class': 'fit-question', 'data-row': q.row_id, 'data-state': q.state || 'open' }, head.concat([
+              el('p', { 'class': 'muted fit-would-add', text: q.would_add || '' }),
+              el('label', { 'class': 'field' }, [el('span', { text: q.follow_up ? 'Add to your answer' : 'If yes, one sentence on what you did' }), ev]),
+              el('p', {}, [el('button', { type: 'button', 'class': 'fit-yes', text: q.follow_up ? 'Add' : 'Yes', onclick: function () { send('yes'); } }),
+                el('button', { type: 'button', 'class': 'fit-no', text: exits.never, onclick: function () { send('no'); } }),
+                el('button', { type: 'button', 'class': 'fit-enough', text: exits.enough, onclick: function () { send('enough'); } }), msg])])));
           });
         } else if (v.rows.some(function (r) { return r.answer; })) {
           kids.push(el('p', { 'class': 'muted fit-round', text: 'No more questions for this posting.' }));

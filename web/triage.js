@@ -610,17 +610,48 @@
         api('POST', '/api/common-gaps', { ids, showBelow: f.showBelow }).then(function (r) {
           if (!r.ok) { panel.textContent = r.body.error || 'Could not check jobs.'; return; }
           showQuestion(r.body.question, r.body.max_text, r.body.bank);
+          showDeclined(r.body.declined || []);
         });
+      }
+      function showDeclined(list) {
+        if (!list.length) return;
+        panel.appendChild(el('h3', { text: 'Declined (' + list.length + ')' }));
+        panel.appendChild(el('ul', { 'class': 'gap-declined' }, list.map(function (x) {
+          const undo = x.undo ? button('Undo', { 'class': 'small link' }, function () {   // reopens the question once
+            JK.action(undo, { run: sig => api('POST', '/api/common-gaps', { ids, showBelow: f.showBelow, action: 'undo', id: x.id }, sig),
+              done: function () { note.textContent = 'Question reopened.'; load(); } });
+          }) : null;
+          return el('li', {}, [el('span', { text: x.requirement }), el('span', { 'class': 'muted', text: ' \u2014 ' + x.state }), undo]);
+        })));
       }
       function showQuestion(q, limit, bank) {
         const p = state.profile;
         panel.textContent = '';
         panel.appendChild(el('p', { text: q ? 'Have you done this? ' + q.requirement + ' (' + q.count + ' jobs, ' + q.hard + ' required)' : 'No recurring gaps in these jobs.' }));
+        const exits = (q && q.exits) || { never: 'I have never done that', enough: "That's all I have" };
+        if (q && q.would_add) panel.appendChild(el('p', { 'class': 'muted gap-would-add', text: q.would_add }));
+        const followNote = el('div', { 'class': 'gap-follow-up', 'aria-live': 'polite' });
+        let offerYes = null;
+        function showFollowUp(fu) {
+          followNote.textContent = '';
+          if (!fu) return;
+          followNote.appendChild(el('p', {}, [el('span', { 'class': 'muted', text: 'You said: ' }), el('q', { text: fu.so_far })]));
+          followNote.appendChild(el('p', { text: fu.follow_up_question }));
+          followNote.appendChild(el('p', { 'class': 'muted', text: fu.reason }));
+          if (fu.offer) {   // one click confirms the preselected role
+            offerYes = button('Yes, at ' + fu.offer.label, { 'class': 'gap-offer-yes' }, () => submit('yes', fu.offer.id));
+            followNote.appendChild(offerYes);
+          }
+        }
         function option(value, text) { return el('option', { value, text }); }
         const target = el('select', {}, [option('', 'Choose…')]
           .concat(p.roles.map(x => option(x.id, [x.title, x.company].filter(Boolean).join(' at ') || x.id)),
                   (p.projects || []).map(x => option(x.id, x.name)),
                   [option('+role', 'Add a role'), option('+project', 'Add a project')]));
+        // the matched role is preselected: the app's guess, which counts as "where" only once changed or confirmed
+        if (q && q.target && Array.from(target.options).some(o => o.value === q.target)) target.value = q.target;
+        let targetTouched = false;
+        target.addEventListener('change', function () { targetTouched = true; });
         const name = el('input'), company = el('input');
         const line = el('select', {}, [option('', 'Choose an unplaced line…')]);
         const count = el('span', { 'aria-live': 'polite' });
@@ -639,16 +670,23 @@
         appendPage(bank);
         const text = el('textarea', { rows: '3', maxlength: limit }), impact = el('input', { maxlength: limit });
         let linking = !q, typed = '';
-        function submit(action) {
-          const btn = action === 'skip' ? skip : action === 'no' ? no : save;
+        function submit(action, confirmTarget) {
+          const btn = confirmTarget ? offerYes : action === 'skip' ? skip : action === 'no' ? no : action === 'enough' ? enough : save;
           const candidate = line.value;
           const body = { ids, showBelow: f.showBelow, action, id: q && q.id };
-          if (btn === save) Object.assign(body, {
-            target: target.value, name: name.value, company: company.value,
+          if (btn === save || btn === enough || btn === offerYes) Object.assign(body, {
+            target: confirmTarget || target.value, target_confirmed: targetTouched || !!confirmTarget, name: name.value, company: company.value,
             text: candidate || text.value, impact: candidate ? '' : impact.value
           });
           if (btn === save && candidate) body.candidate = line.selectedIndex - 1;
           JK.action(btn, { run: sig => api('POST', '/api/common-gaps', body, sig), done: function (result) {
+            if (result.follow_up) {   // one follow-up: the form stays open, what was written is kept with it
+              showFollowUp(result.follow_up);
+              text.value = ''; impact.value = '';
+              save.textContent = 'Add to my answer';
+              note.textContent = 'One follow-up question.';
+              return;
+            }
             if (result.profile) {
               state.profile = result.profile;
               JK.paintShell();
@@ -659,7 +697,8 @@
             load();
           } });
         }
-        const no = button('No', {}, () => submit('no')), skip = button('Skip', {}, () => submit('skip'));
+        const no = button(exits.never, {}, () => submit('no')), skip = button('Skip', {}, () => submit('skip'));
+        const enough = button(exits.enough, {}, () => submit('enough'));
         const choices = el('p');
         if (q) panel.appendChild(choices);
         if (!bank.total) panel.appendChild(count);
@@ -668,12 +707,13 @@
         const save = button('Save answer', { 'class': 'primary' }, () => submit(linking ? 'link' : 'yes'));
         const form = el('div', {}, [field('Role or project', target), field('Title or project name', name),
           field('Company (optional)', company), bank.total ? el('div', {}, [field('Link a bullet bank line', line), count, more]) : null,
-          field('What did you do?', text), field('Impact (optional)', impact), save]);
+          followNote, field('What did you do?', text), field('Impact (optional)', impact), save, enough]);
         function update() {
           name.parentNode.hidden = !target.value.startsWith('+');
           company.parentNode.hidden = target.value !== '+role';
           impact.parentNode.hidden = linking || !!line.value;
-          save.textContent = linking ? 'Confirm and link' : 'Save answer';
+          save.textContent = linking ? 'Confirm and link' : q && q.follow_up ? 'Add to my answer' : 'Save answer';
+          enough.hidden = linking || !q;
           text.parentNode.hidden = linking && !line.value;
           text.readOnly = !!line.value;
           save.disabled = linking && !line.value;
@@ -685,7 +725,8 @@
           update();
         });
         update();
-        form.hidden = !!q;
+        form.hidden = !!q && !q.follow_up;
+        if (q && q.follow_up) showFollowUp(q);
         if (q) {
           function openForm(link) { linking = link; form.hidden = false; update(); target.focus(); }
           choices.appendChild(button('Yes', {}, () => openForm(false)));

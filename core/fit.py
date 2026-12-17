@@ -4,10 +4,13 @@ Rows come from the matcher (core/match.py), so nothing here needs a provider and
 One row per stated requirement, status evidenced | partial | plausible | absent, evidence = profile ids.
 A citation to an id that is not in the profile is rejected. Coverage is computed from the rows when asked
 for and is never stored. Only 'plausible' rows may produce questions: at most MAX_QUESTIONS per posting in total,
-each asked at most MAX_ASKS times (the second as a follow-up when the first answer was unclear). An 'absent' hard requirement is a plain-language dismissal signal.
+each asked at most MAX_ASKS times: the second is the one follow-up the shape check (core/answer_shape.py) asks when
+the sentence names no place, no time or no number, and it names only what is missing. Two exits on every question
+and follow-up: "I have never done that" (no) declines it, "That's all I have" (enough) keeps the sentence as
+partial. An 'absent' hard requirement is a plain-language dismissal signal.
 
-The user's answers (yes with a short evidence sentence, or no) are stored per row in <data>/fit.json
-(with the round counter). A 'yes' is offered back as a proposal; the profile changes only in confirm().
+The user's answers (yes with a short evidence sentence and its state, complete or partial; or no, declined) are
+stored per row in <data>/fit.json (with the round counter; a sentence waiting for its follow-up under `pending`). A 'yes' is offered back as a proposal; the profile changes only in confirm().
 confirm() adds the person's own sentence as a bullet, and a skill only when the person typed one: the posting's
 wording is offered as a placeholder (skill_hint) and is never written to the profile.
 """
@@ -19,12 +22,12 @@ import tempfile
 from datetime import date
 from pathlib import Path
 
-from . import fact_guard, match, paths, profile as profile_mod
+from . import answer_shape as shape, fact_guard, match, paths, profile as profile_mod
 from .tailor import trim_to_pages   # the one shared trim order (tailor, fill, export); exported here for callers
 
 STATUSES = ('evidenced', 'partial', 'plausible', 'absent')
 MAX_QUESTIONS = 5
-MAX_ASKS = 2   # each question is asked at most twice: the second time as a follow-up to an unclear answer
+MAX_ASKS = shape.MAX_ROUNDS   # each question is asked at most twice: the ask, and one follow-up on a thin answer
 MAX_EVIDENCE = 300
 MAX_EVIDENCE_IDS = 3
 MAX_SKILL = 60
@@ -166,6 +169,7 @@ def _entry(state, pid):
     e.setdefault('asked', [])
     e.setdefault('asks', {})
     e.setdefault('answers', {})
+    e.setdefault('pending', {})
     return e
 
 
@@ -177,6 +181,16 @@ def _open_ids(rows, entry, done=()):
     plaus = [r['id'] for r in rows if r['status'] == 'plausible' and match.requirement_topic(r['requirement']) not in done]
     chosen = [i for i in entry['asked'] if isinstance(i, str)] or plaus[:MAX_QUESTIONS]
     return [i for i in chosen[:MAX_QUESTIONS] if i in plaus and i not in entry['answers']]
+
+
+def _row_role(profile, row):
+    """The role the row's evidence sits in, else the first role, else None."""
+    roles = profile.get('roles') or []
+    for i in row.get('evidence') or []:
+        for r in roles:
+            if r.get('id') == i or any(b.get('id') == i for b in r.get('bullets') or []):
+                return r['id']
+    return roles[0].get('id') if roles else None
 
 
 def proposal(profile, row, answer):
@@ -218,29 +232,46 @@ def view(profile, posting, pid=None):
     for r in rows:
         r = dict(r)
         a = entry['answers'].get(r['id'])
-        r['answer'] = {'answer': a['answer'], 'evidence': a.get('evidence', ''), 'confirmed': bool(a.get('confirmed'))} if a else None
+        r['answer'] = {'answer': a['answer'], 'evidence': a.get('evidence', ''), 'confirmed': bool(a.get('confirmed')),
+                       'state': _state(a)} if a else None
+        if a and _state(a) == shape.DECLINED:
+            r['answer']['undo'] = r['id'] not in entry.get('reopened', [])   # a declined question reopens once
         out_rows.append(r)
     props = []
     for rid, a in entry['answers'].items():
         if a.get('answer') == 'yes' and not a.get('confirmed') and rid in by:
             props.append(dict(proposal(profile, by[rid], a), row_id=rid, requirement=by[rid]['requirement']))
     return {'posting_id': pid, 'rows': out_rows, 'coverage': coverage(rows), 'dismissal': dismissal(rows),
-            'questions': [{'row_id': i, 'requirement': by[i]['requirement'], 'evidence': by[i]['evidence'],
-                           'follow_up': entry['asks'].get(i, 0) >= 1} for i in open_ids],
+            'questions': [_question(profile, by[i], entry) for i in open_ids],
             'max_asks': MAX_ASKS, 'max_questions': MAX_QUESTIONS,
             'done': not open_ids, 'proposals': props}
 
 
+def _state(a):
+    if a.get('answer') == 'no':
+        return shape.DECLINED
+    return a.get('state') or shape.COMPLETE   # answers saved before the shape check stand as they were
+
+
+def _question(profile, row, entry):
+    q = {'row_id': row['id'], 'requirement': row['requirement'], 'evidence': row['evidence'], 'state': shape.OPEN,
+         'follow_up': False, 'would_add': shape.would_add(profile, row['requirement'], _row_role(profile, row) or ''),
+         'exits': shape.EXIT_LABELS}
+    if row['id'] in entry['pending']:
+        q.update(shape.pending_view(entry['pending'][row['id']]))
+    return q
+
+
 def answer(profile, posting, row_id_, ans, evidence='', pid=None):
-    """Record yes (with a short evidence sentence) or no for one open question. Never touches the profile."""
+    """Record one round of an open question: yes with a short sentence (checked for its shape: a thin one gets
+    one follow-up), no ("I have never done that": declined) or enough ("That's all I have": the sentence so far is
+    kept as partial). Never touches the profile."""
     pid = pid or posting.get('posting_id') or posting.get('id')
-    if ans not in ('yes', 'no', 'unclear'):
-        raise FitError('Answer yes, no or not sure.')
+    if ans not in ('yes', 'no', 'enough'):
+        raise FitError('Answer with a sentence, or choose "I have never done that" or "That\'s all I have".')
     evidence = re.sub(r'\s+', ' ', str(evidence or '')).strip()
     if ans == 'yes' and not evidence:
         raise FitError('Add a short sentence saying what you did.')
-    if len(evidence) > MAX_EVIDENCE:
-        raise FitError('Keep the sentence under %d characters.' % MAX_EVIDENCE)
     rows = rows_for(profile, posting)
     state = _load()
     entry = _entry(state, pid)
@@ -251,16 +282,44 @@ def answer(profile, posting, row_id_, ans, evidence='', pid=None):
         raise FitError('That is not an open question for this posting.', 409)
     entry['asked'] = open_ids + [i for i in entry['answers'] if i not in open_ids]
     entry['asked'] = list(dict.fromkeys(entry['asked'] + [row_id_]))[:MAX_QUESTIONS]
+    pending = entry['pending'].get(row_id_)
+    text = shape.merge(pending['text'], evidence) if pending else evidence
+    if len(text) > MAX_EVIDENCE:
+        raise FitError('Keep the whole answer under %d characters.' % MAX_EVIDENCE)
+    if ans == 'enough' and not text:
+        raise FitError('Type what you have first, or choose "I have never done that".')
     asks = entry['asks'].get(row_id_, 0) + 1
     entry['asks'][row_id_] = asks
     state[pid] = entry
-    if ans == 'unclear':
-        if asks >= MAX_ASKS:
-            raise FitError('This question was already asked twice. Answer yes or no.', 422)
-        _save(state)    # stays open once more, as a follow-up
+    gaps = shape.missing(text, profile) if ans == 'yes' else []
+    status, ask_again = shape.settle(asks, gaps, {'no': shape.NEVER, 'enough': shape.ENOUGH}.get(ans))
+    if ask_again:
+        entry['pending'][row_id_] = {'text': text, 'missing': gaps}   # stays open once more, as the follow-up
+        _save(state)
         return view(profile, posting, pid)
-    entry['answers'][row_id_] = {'answer': ans, 'evidence': evidence if ans == 'yes' else '', 'asks': asks,
+    entry['pending'].pop(row_id_, None)
+    entry['answers'][row_id_] = {'answer': 'no' if ans == 'no' else 'yes', 'evidence': '' if ans == 'no' else text,
+                                 'asks': asks, 'state': status, 'missing': gaps if status == shape.PARTIAL else [],
                                  'confirmed': False, 'new_ids': []}
+    _save(state)
+    return view(profile, posting, pid)
+
+
+def undo(profile, posting, row_id_, pid=None):
+    """Reopen a question declined with "I have never done that", once: it is asked again (a fresh ask and follow-up),
+    and declined a second time it stays declined. Never touches the profile."""
+    pid = pid or posting.get('posting_id') or posting.get('id')
+    state = _load()
+    entry = _entry(state, pid)
+    a = entry['answers'].get(row_id_)
+    if not a or _state(a) != shape.DECLINED:
+        raise FitError('That question is not declined.', 409)
+    if row_id_ in entry.get('reopened', []):
+        raise FitError('That question was already reopened once.', 409)
+    del entry['answers'][row_id_]
+    entry['asks'].pop(row_id_, None)
+    entry['reopened'] = list(entry.get('reopened', [])) + [row_id_]
+    state[pid] = entry
     _save(state)
     return view(profile, posting, pid)
 
