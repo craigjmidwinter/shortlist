@@ -284,11 +284,26 @@ def requirement_topic(requirement):
     return ' '.join(sorted(set(words) - filler)) or requirement.lower().strip()
 
 
+def link_key(requirement):
+    """How an answer names a requirement it was linked to ("Use that answer", core/fitq.py): case and spacing aside."""
+    return ' '.join((requirement or '').lower().split())
+
+
+def linked_answers(profile, req):
+    """Ids of the person's answers linked to this requirement: one answer, counted as evidence for it too."""
+    key = link_key(req)
+    return sorted(a['id'] for a in profile.get('answers') or []
+                  if a.get('source') == 'you' and a.get('id') and key in (a.get('links') or []))
+
+
 def match_requirement(req, items, vocab, profile, today):
     """Return (ids, via) for a requirement, or ([], '') when the profile has no evidence.
 
     'N years of X' counts only the years of roles whose own text mentions X; a skill with no role behind it is
-    matched on the skill alone and says so."""
+    matched on the skill alone and says so. An answer the person linked to the requirement counts as its evidence."""
+    linked = linked_answers(profile, req)
+    if linked:
+        return linked, 'your answer, linked'
     terms = [t for t in vocab if _term_rx(t).search(req)]
     y = YEARS_ONLY_RX.search(req)
     need = _num(y.group(1)) if y else 0

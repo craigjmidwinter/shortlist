@@ -22,12 +22,21 @@ reopens it once. The job the app preselects is its guess: it counts as "where" o
 confirmed the selector, else the follow-up asks "Was this at <role>, or somewhere else?". A sentence waiting
 for its follow-up is kept under the posting's `q_pending` in fit.json, not in the profile. Common gaps use the same
 check, the same follow-up and the same exits (its waiting sentence is under `_common_pending`).
+
+A question similar to one already answered or declined (core/similar.py: word overlap, plain code) is not asked as
+new. Answered before: it is shown with up to 2 such answers ("You answered something similar for <posting>") and two
+choices: "Use that answer" links that answer to this requirement (answers[].links; it then counts as evidence here
+too, one answer, never a copy), or "Answer anyway" asks it as usual. Declined before: it is listed with the declined
+ones ("Declined on <posting>") and an undo, once, that asks it here. A match decides nothing by itself, and the counts
+are shown. The posting's choices are kept in fit.json: `similar_off` (asked as usual) and `reopened`.
 """
 import json
 import re
+from dataclasses import asdict
 from datetime import date
 
-from . import answer_bullets, answer_shape as shape, bullet_bank, fact_guard, fit, match, profile as profile_mod, tailor
+from . import answer_bullets, answer_shape as shape, bullet_bank, fact_guard, fit, match, postings as postings_mod
+from . import profile as profile_mod, similar, tailor
 
 MAX_QUESTIONS = 5
 MAX_TEXT = 300
@@ -64,16 +73,75 @@ def user_answers(profile):
     return [a for a in profile.get('answers') or [] if a.get('source') == SOURCE]
 
 
-def questions(profile, posting, pid):
-    """Open questions for one posting: [{row_id, requirement, status, hard, question, role}]."""
+def _jobs(posting):
+    """The stored postings as dicts, with this one: where a past answer or decline was made, for its label."""
+    try:
+        jobs = [asdict(p) for p in postings_mod.load_all()]
+    except (OSError, ValueError):
+        jobs = []
+    pid = posting.get('posting_id') or posting.get('id')
+    if pid and not any(j.get('id') == pid for j in jobs):
+        jobs.append(dict(posting, id=pid))
+    return jobs
+
+
+def _triage(profile, posting, pid, state):
+    """The posting's gaps not yet settled, in asking order, split three ways: (to ask, answered before: [(row,
+    matches)], declined before: [(row, matches)]). A row the person chose to see as usual ("Answer anyway", or the
+    undo of a decline made elsewhere) is asked."""
     rows = fit.rows_for(profile, posting)
-    state = fit._load()
-    done = set(fit._entry(state, pid).get('skipped') or [])
+    e = fit._entry(state, pid)
+    done = set(e.get('skipped') or [])
     done.update(fit.row_id(a['requirement']) for a in user_answers(profile) if a.get('requirement'))
     common_done = state.get('_common', {})
     gaps = [r for r in rows if r['status'] in GAPS and r['id'] not in done
             and match.requirement_topic(r['requirement']) not in common_done]
     gaps.sort(key=lambda r: (not r['hard'], GAPS.index(r['status'])))
+    off = set(e.get('similar_off') or [])
+    past = None
+    ask, answered, declined_ = [], [], []
+    for r in gaps:
+        if r['id'] in off:
+            ask.append(r)
+            continue
+        if past is None:
+            past = similar.history(profile, state, _jobs(posting))
+        toks = similar.tokens(question_text(r), r['requirement'])
+        got = similar.matches(toks, past, 'answered')
+        if got:
+            answered.append((r, got))
+            continue
+        got = similar.matches(toks, past, 'declined')
+        if got:
+            declined_.append((r, got))
+            continue
+        ask.append(r)
+    return ask, answered, declined_
+
+
+def view(profile, posting, pid):
+    """The questions screen's parts in one pass: open questions, the declined list (with the ones declined before
+    elsewhere), the questions answered before, and the counts of the ones not asked as new."""
+    state = fit._load()
+    ask, answered, declined_ = _triage(profile, posting, pid, state)
+    return {'questions': _asked(profile, ask, state, pid), 'declined': _declined(profile, posting, pid, state, declined_),
+            'answered_before': [_before(r, got) for r, got in answered],
+            'skipped': {'answered_before': len(answered), 'declined_before': len(declined_)}}
+
+
+def _before(r, got):
+    return {'row_id': r['id'], 'requirement': r['requirement'], 'hard': r['hard'],
+            'matches': [{'label': m['label'], 'answer_id': m['answer_id'], 'answer': m['answer'], 'score': m['score'],
+                         'shared': m['shared']} for m in got]}
+
+
+def questions(profile, posting, pid):
+    """Open questions for one posting: [{row_id, requirement, status, hard, question, role}]."""
+    state = fit._load()
+    return _asked(profile, _triage(profile, posting, pid, state)[0], state, pid)
+
+
+def _asked(profile, gaps, state, pid):
     pending = fit._entry(state, pid).get('q_pending') or {}
     out = []
     for r in gaps[:MAX_QUESTIONS]:
@@ -89,25 +157,67 @@ def questions(profile, posting, pid):
 
 
 def declined(profile, posting, pid):
-    """The questions declined for this posting ("I have never done that"), for the answers list."""
+    """The questions declined for this posting ("I have never done that"), for the answers list, then the ones not
+    asked because a similar one was declined before ("Declined on <posting>"), each with its undo, once."""
+    state = fit._load()
+    return _declined(profile, posting, pid, state, _triage(profile, posting, pid, state)[2])
+
+
+def _declined(profile, posting, pid, state, before):
     names = {r['id']: r['requirement'] for r in fit.rows_for(profile, posting)}
-    e = fit._entry(fit._load(), pid)
+    e = fit._entry(state, pid)
     again = set(e.get('reopened') or [])
-    return [{'row_id': i, 'requirement': names[i], 'state': shape.DECLINED, 'undo': i not in again}
-            for i in e.get('declined') or [] if i in names]
+    return ([{'row_id': i, 'requirement': names[i], 'state': shape.DECLINED, 'undo': i not in again}
+             for i in e.get('declined') or [] if i in names] +
+            [{'row_id': r['id'], 'requirement': r['requirement'], 'state': shape.DECLINED, 'undo': r['id'] not in again,
+              'similar': True, 'declined_on': got[0]['label'], 'like': got[0]['requirement']} for r, got in before])
 
 
 def undo(profile, posting, pid, row_id):
-    """Reopen a declined question, once: it is asked again; declined a second time, it stays declined."""
+    """Reopen a declined question, once: it is asked again; declined a second time, it stays declined. A question
+    not asked because a similar one was declined before is asked here, once."""
     state = fit._load()
     e = fit._entry(state, pid)
-    if row_id not in (e.get('declined') or []):
-        raise QuestionError('That question is not declined.', 409)
     if row_id in (e.get('reopened') or []):
         raise QuestionError('That question was already reopened once.', 409)
-    e['declined'] = [i for i in e['declined'] if i != row_id]
-    e['skipped'] = [i for i in e.get('skipped') or [] if i != row_id]
+    if row_id in (e.get('declined') or []):
+        e['declined'] = [i for i in e['declined'] if i != row_id]
+        e['skipped'] = [i for i in e.get('skipped') or [] if i != row_id]
+    elif any(r['id'] == row_id for r, _got in _triage(profile, posting, pid, state)[2]):
+        e['similar_off'] = list(dict.fromkeys(list(e.get('similar_off') or []) + [row_id]))
+    else:
+        raise QuestionError('That question is not declined.', 409)
     e['reopened'] = list(e.get('reopened') or []) + [row_id]
+    state[pid] = e
+    fit._save(state)
+
+
+def _answered_before(profile, posting, pid, state, row_id):
+    got = next((g for r, g in _triage(profile, posting, pid, state)[1] if r['id'] == row_id), None)
+    if got is None:
+        raise QuestionError('That question was not answered before. Reopen the list.', 409)
+    return next(r for r in fit.rows_for(profile, posting) if r['id'] == row_id), got
+
+
+def use_answer(profile, posting, pid, row_id, aid):
+    """"Use that answer": the earlier answer counts as evidence for this requirement too. One answer, linked
+    (answers[].links); nothing is copied and no second answer is stored. Returns the new profile."""
+    row, got = _answered_before(profile, posting, pid, fit._load(), row_id)
+    if aid not in [m['answer_id'] for m in got]:
+        raise QuestionError('That answer is not one of the similar ones shown. Reopen the list.', 409)
+    new = json.loads(json.dumps(profile))
+    a = _find(new, aid)
+    a['links'] = list(dict.fromkeys(list(a.get('links') or []) + [match.link_key(row['requirement'])]))
+    _save(new)
+    return new
+
+
+def answer_anyway(profile, posting, pid, row_id):
+    """"Answer anyway": the question is asked as usual on this posting."""
+    state = fit._load()
+    _answered_before(profile, posting, pid, state, row_id)
+    e = fit._entry(state, pid)
+    e['similar_off'] = list(dict.fromkeys(list(e.get('similar_off') or []) + [row_id]))
     state[pid] = e
     fit._save(state)
 

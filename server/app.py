@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Shortlist server (lap 1): standard library only. Serves web/ and a tiny JSON API."""
 from dataclasses import asdict
-import base64, binascii, email.parser, email.policy, hmac, json, os, re, secrets, shutil, sys, tempfile, threading, urllib.parse
+import base64, binascii, contextlib, email.parser, email.policy, hmac, json, os, re, secrets, shutil, sys, tempfile, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -249,22 +249,8 @@ def _draft_lines(d):
 
 REVISION_HEADER = 'X-Profile-Revision'
 # the one profile lock (core/profile.LOCK): a revision check and the save it guards, and every route that loads the
-# profile, changes it and saves it, hold it from load to save
+# profile, changes it and saves it, hold it from load to save (Handler._locked); the reply is sent after it is let go
 PROFILE_LOCK = profile_mod.LOCK
-
-
-class _Unlocked:
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *exc):
-        return False
-
-
-def _writing(yes=True):
-    """The profile lock for a route that loads, changes and saves the profile; nothing for one that only reads (or
-    waits on a provider, which must not hold up other writes)."""
-    return PROFILE_LOCK if yes else _Unlocked()
 
 
 def _bullet_provider():
@@ -391,7 +377,32 @@ class Handler(BaseHTTPRequestHandler):
 
     do_HEAD = do_DELETE = do_PATCH = _other
 
-    def _send(self, code, body, ctype='application/json', nonce=None, page=False, headers=None):
+    # A route that loads, changes and saves the profile runs inside _locked(): the profile lock is held from its load
+    # to its save, and its reply is built there but sent only after the lock is let go, so a slow reader of one reply
+    # never holds up a write on another request. A route that only reads (or waits on a provider) takes no lock.
+    _held = None
+
+    @contextlib.contextmanager
+    def _locked(self, yes=True):
+        if not yes or self._held is not None:
+            yield
+            return
+        self._held = []
+        try:
+            with PROFILE_LOCK:
+                yield
+        finally:
+            held, self._held = self._held, None
+            for args, kw in held:   # the lock is released: now write the reply
+                self._reply(*args, **kw)
+
+    def _send(self, *args, **kw):
+        if self._held is not None:
+            self._held.append((args, kw))
+            return
+        self._reply(*args, **kw)
+
+    def _reply(self, code, body, ctype='application/json', nonce=None, page=False, headers=None):
         if not isinstance(body, bytes):
             body = json.dumps(body).encode()
         self.send_response(code)
@@ -518,7 +529,7 @@ class Handler(BaseHTTPRequestHandler):
             raw = self.rfile.read(n)
         except OSError:
             return self._send(408, {'error': 'The request body did not arrive in time.'})
-        with PROFILE_LOCK:
+        with self._locked():
             return self._put_profile(raw)
 
     def _put_profile(self, raw):
@@ -659,7 +670,7 @@ class Handler(BaseHTTPRequestHandler):
         m = re.match(r'^/api/postings/(.+)/fit/(answer|confirm|undo|draft)$', path)
         if m:
             return self._fit(urllib.parse.unquote(m.group(1)), m.group(2))
-        m = re.match(r'^/api/postings/(.+)/questions(/skip|/undo)?$', path)
+        m = re.match(r'^/api/postings/(.+)/questions(/skip|/undo|/use|/anyway)?$', path)
         if m:
             return self._questions(urllib.parse.unquote(m.group(1)), (m.group(2) or '/answer')[1:])
         m = re.match(r'^/api/answers/([^/]+)/delete$', path)
@@ -910,7 +921,7 @@ class Handler(BaseHTTPRequestHandler):
         return prof, asdict(sp)
 
     def _fit(self, pid, action):
-        with _writing(action not in ('view', 'draft')):
+        with self._locked(action not in ('view', 'draft')):
             return self._fit_in(pid, action)
 
     def _fit_in(self, pid, action):
@@ -953,7 +964,7 @@ class Handler(BaseHTTPRequestHandler):
     # network. The draft is re-made locally: the answer is placed word for word and the page is re-fitted.
 
     def _common_gaps(self):
-        with PROFILE_LOCK:
+        with self._locked():
             return self._common_gaps_in()
 
     def _common_gaps_in(self):
@@ -982,15 +993,19 @@ class Handler(BaseHTTPRequestHandler):
     def _questions_view(self, prof, posting, pid):
         labels = _labels(prof)
         roles = [{'id': r['id'], 'label': labels.get(r['id'], r['id'])} for r in prof.get('roles') or []]
-        return {'posting_id': pid, 'questions': fitq.questions(prof, posting, pid), 'answers': _answers_list(prof), 'roles': roles,
-                'declined': fitq.declined(prof, posting, pid), 'max_text': fitq.MAX_TEXT, 'places': answer_bullets.places(prof)}
+        # answered_before and skipped: the questions not asked as new because a similar one was answered or declined
+        # before (core/similar.py); the person decides, and the counts are shown
+        v = fitq.view(prof, posting, pid)
+        return {'posting_id': pid, 'questions': v['questions'], 'answers': _answers_list(prof), 'roles': roles,
+                'declined': v['declined'], 'answered_before': v['answered_before'], 'skipped': v['skipped'],
+                'max_text': fitq.MAX_TEXT, 'places': answer_bullets.places(prof)}
 
     def _answer_bullets(self, action, ident):
         """Answers are evidence; a bullet is what the person confirms from one (core/answer_bullets.py).
         view: What was added, the answers waiting and the notice. bullet-draft: the proposed wording (with a provider
         set it may be tightened, and falls back to the answer's own words if the fact guard fails). bullet: confirm.
         undo: take a confirmed bullet off; the answer stays."""
-        with _writing(action not in ('view', 'bullet-draft', 'project-draft')):
+        with self._locked(action not in ('view', 'bullet-draft', 'project-draft')):
             return self._answer_bullets_in(action, ident)
 
     def _answer_bullets_in(self, action, ident):
@@ -1025,7 +1040,7 @@ class Handler(BaseHTTPRequestHandler):
         """Build your knowledge base (core/kb_questions.py): questions from the person's own profile, outside any
         posting, opened only from the Profile screen. A saved answer is evidence; the reply offers "Make this a
         bullet" for a job or project, or "Make this a project" for something else."""
-        with PROFILE_LOCK:
+        with self._locked():
             return self._kb_questions_in()
 
     def _kb_questions_in(self):
@@ -1072,7 +1087,7 @@ class Handler(BaseHTTPRequestHandler):
         return tailor_mod.trim_to_pages(d, d.max_pages or 2, pages=self._design_measure(prof), profile=prof, template=tpl)
 
     def _questions(self, pid, action):
-        with _writing(action != 'view'):
+        with self._locked(action != 'view'):
             return self._questions_in(pid, action)
 
     def _questions_in(self, pid, action):
@@ -1092,6 +1107,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, self._questions_view(prof, posting, pid))
             if action == 'undo':   # reopen a declined question, once
                 fitq.undo(prof, posting, pid, body['row_id'])
+                return self._send(200, self._questions_view(prof, posting, pid))
+            if action == 'use':   # "Use that answer": the similar answer counts here too, linked, never copied
+                new = fitq.use_answer(prof, posting, pid, body['row_id'], body.get('answer_id'))
+                return self._send(200, dict(self._questions_view(new, posting, pid), linked=body.get('answer_id')))
+            if action == 'anyway':   # "Answer anyway": asked as usual
+                fitq.answer_anyway(prof, posting, pid, body['row_id'])
                 return self._send(200, self._questions_view(prof, posting, pid))
             # role_confirmed: the person changed the job selector or pressed "Yes, at <role>"; the app's preselection
             # alone is not their answer
@@ -1113,7 +1134,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(500, {'error': 'Could not save your answer.'})
 
     def _answer_change(self, aid, action):
-        with PROFILE_LOCK:
+        with self._locked():
             return self._answer_change_in(aid, action)
 
     def _answer_change_in(self, aid, action):
@@ -1589,7 +1610,7 @@ class Handler(BaseHTTPRequestHandler):
         body = self._body(MAX_BODY)
         if body is None:
             return self._send(413, {'error': 'The request body is missing or too large.'})
-        with PROFILE_LOCK:
+        with self._locked():
             return self._confirm_in(body)
 
     def _confirm_in(self, body):

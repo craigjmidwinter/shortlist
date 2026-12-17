@@ -497,6 +497,7 @@
             ta, el('label', { 'class': 'field' }, [el('span', { text: 'Where did you do this?' }), sel]),
             el('p', { 'class': 'actions' }, (offer ? [offer] : []).concat([save, enough, never, skip])), msg])));
         });
+        answeredBefore(v);
         const ans = v.answers || [];
         if (ans.length) {
           box.appendChild(el('h3', { text: 'Your answers (' + ans.length + ')' }));
@@ -538,6 +539,35 @@
         }
         declinedList(v);
       }
+      /* A question like one you answered or declined before is not asked as new (core/similar.py, word overlap).
+         The counts are shown, never silent; a match decides nothing: "Use that answer" links the earlier answer to
+         this requirement (one answer, never a copy), "Answer anyway" asks it as usual. */
+      function answeredBefore(v) {
+        const sk = v.skipped || {};
+        const said = [];
+        if (sk.answered_before) said.push(sk.answered_before + (sk.answered_before === 1 ? ' question' : ' questions') + ' skipped: answered before');
+        if (sk.declined_before) said.push(sk.declined_before + (sk.declined_before === 1 ? ' question' : ' questions') + ' skipped: declined before');
+        if (said.length) box.appendChild(el('p', { 'class': 'muted', id: 'fitq-skipped', text: said.join('. ') + '.' }));
+        const ab = v.answered_before || [];
+        if (!ab.length) return;
+        box.appendChild(el('h3', { text: 'Answered before (' + ab.length + ')' }));
+        ab.forEach(function (x) {
+          const msg = el('p', { 'class': 'inline-error', role: 'alert', hidden: 'hidden' });
+          const kids = [el('p', {}, [el('b', { text: x.requirement }), el('span', { 'class': 'muted', text: x.hard ? '  (required)' : '  (nice to have)' })])];
+          x.matches.forEach(function (m) {
+            const use = button('Use that answer', { 'class': 'small primary fitq-use', 'data-answer': m.answer_id }, function () {
+              action(use, { busy: 'Linking…', host: msg, run: function (sig) { return api('POST', base + '/use', { row_id: x.row_id, answer_id: m.answer_id }, sig); },
+                done: function () { JK.announce('That answer now counts for this requirement too.'); reload(true); } });
+            });
+            kids.push(el('p', { 'class': 'fitq-like' }, [el('span', { text: 'You answered something similar for ' + m.label + ': ' }), el('q', { text: m.answer }), ' ', use]));
+          });
+          const anyway = button('Answer anyway', { 'class': 'small fitq-anyway' }, function () {
+            action(anyway, { busy: 'Opening…', host: msg, run: function (sig) { return api('POST', base + '/anyway', { row_id: x.row_id }, sig); }, done: paint });
+          });
+          kids.push(el('p', { 'class': 'actions' }, [anyway]), msg);
+          box.appendChild(el('div', { 'class': 'fitq fitq-before', 'data-row': x.row_id }, kids));
+        });
+      }
       function declinedList(v) {
         const d = v.declined || [];
         if (!d.length) return;
@@ -548,7 +578,9 @@
             action(undo, { busy: 'Reopening…', host: msg, run: function (sig) { return api('POST', base + '/undo', { row_id: x.row_id }, sig); },
               done: function (b) { JK.announce('Question reopened.'); paint(b); } });
           }) : null;
-          return el('li', { 'data-row': x.row_id }, [el('span', { text: x.requirement }), el('span', { 'class': 'muted', text: ' \u2014 ' + x.state }), undo, msg]);
+          // declined before elsewhere: not asked here; the undo, once, asks it here
+          const note = x.similar ? ' \u2014 Declined on ' + x.declined_on : ' \u2014 ' + x.state;
+          return el('li', { 'data-row': x.row_id }, [el('span', { text: x.requirement }), el('span', { 'class': 'muted', text: note }), undo, msg]);
         })));
       }
       function reload(draftToo) {

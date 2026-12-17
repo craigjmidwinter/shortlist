@@ -504,6 +504,39 @@ class OneLock(unittest.TestCase):
         got = sorted(b['answer'] for r in profile_mod.load()['roles'] for b in r['bullets'] if b.get('answer'))
         self.assertEqual(got, ['ans-1', 'ans-2'])   # neither write overwrote the other
 
+    def test_a_slow_reader_does_not_block_another_write(self):
+        # the lock is let go before the reply is sent: a client that does not read its (large) reply holds up no
+        # other write. The first request's reply is made far larger than the socket buffers, so writing it blocks.
+        import socket
+        import threading
+        import time
+        from server import app
+        from server_tailor_test import call
+        big = [{'id': 'x%d' % i, 'text': 'y' * 1000} for i in range(16000)]   # about 16 MB of reply
+        with mock.patch.object(app, '_answers_list', lambda prof: big):
+            slow = socket.socket()
+            self.addCleanup(slow.close)
+            slow.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
+            port = self.srv.server_address[1]
+            slow.connect(('127.0.0.1', port))
+            body = json.dumps({'text': 'Built a rota app used by 40 volunteers.', 'entry_id': 'role-1'}).encode()
+            slow.sendall(b'POST /api/answers/ans-1/bullet HTTP/1.1\r\nHost: 127.0.0.1:%d\r\nContent-Type: application/json\r\n'
+                         b'X-Jobkit-Token: %s\r\nContent-Length: %d\r\n\r\n%s' % (port, app.TOKEN.encode(), len(body), body))
+            deadline = time.time() + 10   # the first write is saved; its reply is now being written to a reader who waits
+            while time.time() < deadline and not any(b.get('answer') == 'ans-1' for r in profile_mod.load()['roles'] for b in r['bullets']):
+                time.sleep(0.05)
+            time.sleep(0.3)
+            out = {}
+            t = threading.Thread(target=lambda: out.update(st=call(self.srv, '/api/answers/ans-2/bullet', 'POST',
+                                                                    {'text': 'Cut sign-up time by 30 percent.', 'entry_id': 'role-1'})[0]))
+            started = time.time()
+            t.start()
+            t.join(8)   # measured with a timeout: far less than the server's 30-second socket timeout
+            took = time.time() - started
+        self.assertEqual(out.get('st'), 200, 'the second write was blocked by the first reply (%.1f s)' % took)
+        got = sorted(b['answer'] for r in profile_mod.load()['roles'] for b in r['bullets'] if b.get('answer'))
+        self.assertEqual(got, ['ans-1', 'ans-2'])
+
     def test_a_write_and_a_profile_save_at_once_never_lose_the_write(self):
         import threading
         import time

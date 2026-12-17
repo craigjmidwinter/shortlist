@@ -207,7 +207,7 @@ def _items(v, ve, path, fields, texts=(), lists=(), required_text=(), optional=(
         if not ve.obj(it, p, required=('id',) + tuple(fields), optional=optional):
             continue
         ve.ident(it, p)
-        for k in tuple(texts) + tuple(optional):
+        for k in tuple(texts) + tuple(o for o in optional if o not in lists):
             if k in it:
                 ve.text(it[k], p + '.' + k, allow_empty=k not in required_text)
         for k in lists:
@@ -285,7 +285,9 @@ def validate(data):
         # posting requirement it answers, who wrote it ("you") and the day it was added
         _items(data['answers'], ve, 'answers', ('question', 'text'), texts=('question', 'text'),
                optional=('role', 'requirement', 'source', 'added', 'import_key', 'posting_id', 'posting_label', 'state',
-                         'project', 'gap'))
+                         'project', 'gap', 'links'), lists=('links',))
+        # links: the other requirements the person said this answer covers ("Use that answer", core/fitq.py); the
+        # matcher counts it as their evidence (core/match.linked_answers), one answer, never a copy
         # a `role` that is no longer in the profile (the job was deleted) is not an error: tailoring ignores it, so
         # the answer stays in the knowledge base and off the resume until it is tied to a job again
     for k in ('headlines', 'competencies'):
