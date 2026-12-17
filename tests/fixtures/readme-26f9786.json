@@ -290,5 +290,16 @@
   "npm test npm run gates",
   "See AGENTS.md, CONTRIBUTING.md and SECURITY.md."
  ],
- "replaced": []
+ "replaced": [
+  {
+   "old": "This blocks DNS rebinding and cross-site requests from web pages you visit. - The Docker image binds `0.0.0.0` inside the container; use `docker compose up` (it publishes on `127.0.0.1` only).",
+   "new": "This blocks DNS rebinding and cross-site requests from web pages you visit. - The Docker image alone binds `127.0.0.1`; `docker-compose.yml` binds `0.0.0.0` inside the container, so use `docker compose up` (it publishes on `127.0.0.1` only).",
+   "reason": "Wrong: the image alone binds 127.0.0.1 (Dockerfile, JOBKIT_HOST=127.0.0.1); docker-compose.yml sets SHORTLIST_HOST=0.0.0.0 inside the container."
+  },
+  {
+   "old": "`--no-sandbox` is added only when the process runs as root on a POSIX system (typical in a container) or when you set `SHORTLIST_BROWSER_NO_SANDBOX=1`.",
+   "new": "`--no-sandbox` is added only when `SHORTLIST_BROWSER_NO_SANDBOX=1` is set; unset, the sandbox stays on, whoever runs the app.",
+   "reason": "Changed: running as root no longer turns the sandbox off by itself. Only the Docker image sets the switch, for the container (the security ruling on PDF export in Docker)."
+  }
+ ]
 }

@@ -522,10 +522,31 @@ def find_browser():
 
 
 def _sandbox_flags():
-    """['--no-sandbox'] only where the browser cannot sandbox: running as root on POSIX, or SHORTLIST_BROWSER_NO_SANDBOX=1
-    (JOBKIT_BROWSER_NO_SANDBOX=1 still works)."""
-    is_root = hasattr(os, 'geteuid') and os.geteuid() == 0
-    return ['--no-sandbox'] if is_root or appinfo.env('BROWSER_NO_SANDBOX') == '1' else []
+    """['--no-sandbox'] only when SHORTLIST_BROWSER_NO_SANDBOX=1 is set (JOBKIT_BROWSER_NO_SANDBOX=1 still works); unset,
+    the browser keeps its sandbox, whoever runs it. The Docker image sets it, inside the container only (Dockerfile)."""
+    return ['--no-sandbox'] if appinfo.env('BROWSER_NO_SANDBOX') == '1' else []
+
+
+# The browser prints only Shortlist's own HTML, made here from the profile, and fetches nothing while it does: the
+# document carries a policy that refuses every network load (fonts and the picture are embedded as data: URLs); every
+# http(s) request, loopback included, goes to a proxy whose name can never resolve (.invalid), so it fails, a
+# navigation too; no host name resolves; and the browser's own background traffic is off. A fresh temporary browser
+# profile is made for each render and deleted after it (_shoot).
+OFFLINE_CSP = ("default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:; base-uri 'none'; "
+               "form-action 'none'")
+OFFLINE_FLAGS = ['--proxy-server=http://proxy.invalid:9', '--proxy-bypass-list=<-loopback>',
+                 '--host-resolver-rules=MAP * ~NOTFOUND', '--disable-background-networking', '--disable-component-update',
+                 '--disable-sync', '--disable-default-apps', '--no-first-run']
+# Seconds one browser render may take before the export gives up.
+RENDER_TIMEOUT = 90
+_HEAD_RX = re.compile(r'<head(?:\s[^>]*)?>', re.I)
+
+
+def offline(doc):
+    """The document with the no-network policy as the first thing in its head."""
+    meta = '<meta http-equiv="Content-Security-Policy" content="%s">' % OFFLINE_CSP
+    m = _HEAD_RX.search(doc)
+    return doc[:m.end()] + meta + doc[m.end():] if m else meta + doc
 
 
 NO_SANDBOX_HINT = ('If the browser cannot use its sandbox here (a container, a locked-down system or an unprivileged '
@@ -550,10 +571,11 @@ def _shoot(doc, out, args, size):
         raise RenderError('No Chrome or Edge was found, so a PDF cannot be made. Install one, or set CHROME_BIN to its path.')
     with tempfile.TemporaryDirectory() as d:
         src = Path(d) / 'resume.html'
-        src.write_text(doc, 'utf-8')
-        cmd = [browser, '--headless', '--disable-gpu'] + _sandbox_flags() + ['--user-data-dir=' + str(Path(d) / 'profile')] + args + [src.as_uri()]
+        src.write_text(offline(doc), 'utf-8')
+        cmd = ([browser, '--headless', '--disable-gpu'] + _sandbox_flags() + OFFLINE_FLAGS +
+               ['--user-data-dir=' + str(Path(d) / 'profile')] + args + [src.as_uri()])
         try:
-            subprocess.run(cmd, check=True, capture_output=True, timeout=90)
+            subprocess.run(cmd, check=True, capture_output=True, timeout=RENDER_TIMEOUT)
         except (subprocess.SubprocessError, OSError) as e:
             raise RenderError(_failed_text(e))
     if not Path(out).is_file() or Path(out).stat().st_size == 0:

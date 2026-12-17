@@ -15,16 +15,25 @@ Sorry.
 
 ## Quickstart
 
-With Docker (set `SHORTLIST_TOKEN` to any long random string first):
+Setup, in five steps:
 
-    docker compose up --build
+1. **Pick one way to run it.**
+   - **Docker:** everything included, PDF export too. Set `SHORTLIST_TOKEN` to any long random string first.
 
-Or with Python 3.10+ and npm:
+         docker compose up --build
 
-    npm start
+   - **Local:** Python 3.10+ and npm. PDF export needs Chrome or Edge installed (or `CHROME_BIN` set to one).
 
-Then open http://127.0.0.1:8787. First run is one screen: your résumé or LinkedIn export, what you're searching for,
-and which AI tool to use, if any. Full setup, data folder and settings: [docs/guide.md](docs/guide.md).
+         npm start
+
+2. **Open http://127.0.0.1:8787.** With Docker, type your `SHORTLIST_TOKEN` when the page asks for it.
+3. **First run** is one screen: your résumé or LinkedIn export, what you're searching for, and an optional AI tool.
+4. **Add a posting:** paste one, or turn on a company board in Sources.
+5. **Pick one, tailor it, export the PDF,** and apply yourself.
+
+Moving from an older Docker image? Its data volume belongs to root, so give it to the app's user once:
+`docker compose run --rm --user root app chown -R 10001:10001 /data`. Full setup, data folder and settings:
+[docs/guide.md](docs/guide.md).
 
 ## What it does
 

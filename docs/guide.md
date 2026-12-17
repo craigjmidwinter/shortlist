@@ -14,6 +14,11 @@ Docker:
     docker compose up --build
 
 The container needs `SHORTLIST_TOKEN` in your environment (any long random string) and will not start without it.
+The page asks for that token once. The image includes Chromium and pdftotext, so PDF export and its read-back work in
+the container with nothing else installed. The app runs there as a non-root user (uid 10001) that owns the data
+volume; see [security](security.md#pdf-export-in-the-docker-image) for how the browser is confined. A data volume
+made by an older image belongs to root, so the app cannot write to it: give it to the new user once with
+`docker compose run --rm --user root app chown -R 10001:10001 /data`, then start as usual.
 
 Or with Python 3.10+ and npm:
 

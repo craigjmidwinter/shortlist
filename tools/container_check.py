@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 """G5 container route. Standard library only.
   container_check.py            clean clone, README container quickstart as written, then check (CHECKS): health,
-                                the first page, no token in it, the environment token accepted, no token refused.
-                                On any failure it prints `docker compose ps` and `docker compose logs`.
-  container_check.py --control  drop the container quickstart line from a scratch README: must print FAIL
+                                the first page, no token in it, the environment token accepted, no token refused;
+                                then (EXPORT_CHECKS) an invented profile and posting go in through the API, the resume
+                                is exported as a PDF of 1 or 2 pages, and pdftotext inside the container reads the
+                                name and a bullet back from the file. On any failure it prints `docker compose ps` and
+                                `docker compose logs`.
+  container_check.py --control  two runs that must each FAIL: the container quickstart line dropped from a scratch
+                                README; and the route as written with CHROME_BIN pointed at a missing path (a compose
+                                override in the clone), where only the export checks may fail
 Without a reachable container daemon it prints 'G5 unproven' and exits 2. It never starts a daemon."""
-import os, re, secrets, shutil, socket, subprocess, sys, tempfile, time, urllib.error, urllib.request
+import json, os, re, secrets, shutil, socket, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -64,9 +69,95 @@ def probe(base, token, opener=None):
                              authed == 200, bare == 401)))
 
 
-def failed(checks):
+def failed(checks, names=CHECKS):
     """The names of the checks that did not hold ([] when all of them did; a missing check counts as failed)."""
-    return [c for c in CHECKS if not checks.get(c)]
+    return [c for c in names if not checks.get(c)]
+
+
+# The export from inside the container: Chrome or Chromium makes the PDF and pdftotext reads it back, both from the
+# image. The profile is the invented fixture the ATS gate uses; the posting is invented here.
+EXPORT_CHECKS = ('export makes a PDF of 1 or 2 pages', 'the PDF reads back in the container (pdftotext: the name and a bullet)')
+FIXTURE = REPO / 'tests' / 'fixtures' / 'robin-full.json'
+DATA_IN_CONTAINER = '/data'   # docker-compose.yml mounts the data volume here, and the image sets the data folder to it
+POSTING = ('Developer\nSample Labs, Springfield\n\nRequirements:\n- Experience with billing pipelines\n'
+           '- Clear written documentation\n')
+_PAGE_RX = re.compile(rb'/Type\s*/Page(?![A-Za-z])')
+
+
+def _call(opener, base, path, token, method='GET', body=None, headers=None, timeout=180):
+    """(status, raw bytes) of one request with the token; an HTTP error status is an answer."""
+    h = {'X-Jobkit-Token': token}
+    h.update(headers or {})
+    data = None
+    if body is not None:
+        data = json.dumps(body).encode()
+        h['Content-Type'] = 'application/json'
+    req = urllib.request.Request(base + path, data=data, headers=h, method=method)
+    try:
+        with opener(req, timeout=timeout) as r:
+            return r.status, r.read()
+    except urllib.error.HTTPError as e:
+        try:
+            return e.code, e.read() or b''
+        finally:
+            e.close()
+
+
+def _json(raw):
+    try:
+        v = json.loads(raw.decode('utf-8', 'replace'))
+        return v if isinstance(v, dict) else {}
+    except ValueError:
+        return {}
+
+
+def export_probe(base, token, profile, opener=None):
+    """Seed the profile and one posting through the API, export the untailored resume (no AI provider is needed) and
+    download the file. (passed: bool, the file's path under the data folder or None, why it failed or '')."""
+    opener = opener or urllib.request.urlopen
+    st, raw = _call(opener, base, '/api/profile', token, 'PUT', profile, {'X-Profile-Revision': ''})
+    if st != 200:
+        return False, None, 'saving the profile answered %d' % st
+    st, raw = _call(opener, base, '/api/postings/paste', token, 'POST',
+                    {'text': POSTING, 'title': 'Developer', 'company': 'Sample Labs'})
+    pid = (_json(raw).get('posting') or {}).get('id')
+    if st != 200 or not pid:
+        return False, None, 'adding the posting answered %d' % st
+    st, raw = _call(opener, base, '/api/postings/%s/export-untailored' % urllib.parse.quote(pid), token, 'POST', {})
+    res = _json(raw)
+    if st != 200 or not res.get('url') or not res.get('file'):
+        return False, None, 'the export answered %d: %s' % (st, str(res.get('error') or '')[:200])
+    st, pdf = _call(opener, base, res['url'], token)
+    pages = len(_PAGE_RX.findall(pdf or b''))
+    if st != 200 or not pdf.startswith(b'%PDF') or not 1 <= pages <= 2:
+        return False, res['file'], 'the exported file is not a PDF of 1 or 2 pages (%d, %d pages)' % (st, pages)
+    return True, res['file'], ''
+
+
+def reads_back(text, profile):
+    """The fixture's name and the start of its first bullet are in the text pdftotext read (spacing and line breaks
+    folded)."""
+    flat = ' '.join((text or '').split())
+    name = profile['contact']['name']
+    bullet = ' '.join(profile['roles'][0]['bullets'][0]['text'].split()[:5])
+    return bool(name) and name in flat and bullet in flat
+
+
+def container_text(proj, cwd, rel, runner=None):
+    """pdftotext, run inside the app container on the exported file: the image's own reader, not the host's."""
+    runner = runner or subprocess.run
+    r = runner(['docker', 'compose', '-p', proj, 'exec', '-T', 'app', 'pdftotext', '-layout',
+                DATA_IN_CONTAINER + '/out/' + rel, '-'], cwd=cwd, capture_output=True, timeout=120)
+    out = r.stdout or b''
+    return out.decode('utf-8', 'replace') if isinstance(out, bytes) else str(out)
+
+
+def export_checks(base, token, proj, cwd, opener=None, runner=None):
+    """({name: bool} for EXPORT_CHECKS, why the export failed or '')."""
+    profile = json.loads(FIXTURE.read_text('utf-8'))
+    ok, rel, why = export_probe(base, token, profile, opener)
+    read = bool(ok and rel and reads_back(container_text(proj, cwd, rel, runner), profile))
+    return dict(zip(EXPORT_CHECKS, (ok, read))), why
 
 
 MASK = '[token hidden]'
@@ -101,7 +192,12 @@ def wait_and_probe(base, token, opener=None, tries=60, sleep=time.sleep):
     return None
 
 
-def run(root, require_daemon=True):
+OVERRIDE = 'docker-compose.override.yml'
+
+
+def run(root, require_daemon=True, override=None, report=None):
+    """override: the text of a compose override file written into the clone before the route runs (the control's
+    missing CHROME_BIN). report: a dict that receives 'failed', the names of the checks that did not hold."""
     cmds = container_commands((Path(root) / 'README.md').read_text('utf-8'))
     if not cmds:
         print('G5 FAIL: no container quickstart command found in README')
@@ -115,15 +211,29 @@ def run(root, require_daemon=True):
     why, token = '', ''
     try:
         subprocess.run(['git', 'clone', '-q', str(root), tmp + '/c'], check=True)
+        if override:
+            Path(tmp, 'c', OVERRIDE).write_text(override, 'utf-8')
         token = secrets.token_urlsafe(32)
         env = dict(os.environ, SHORTLIST_PUBLISH_PORT=str(port), COMPOSE_PROJECT_NAME=proj, SHORTLIST_TOKEN=token)
         cmd = cmds[0].split() + ['-d'] if '-d' not in cmds[0].split() else cmds[0].split()
         subprocess.run(cmd, cwd=tmp + '/c', env=env, check=True, timeout=900)
-        checks = wait_and_probe('http://127.0.0.1:%d' % port, token)
+        base = 'http://127.0.0.1:%d' % port
+        checks = wait_and_probe(base, token)
         if checks is None:
             why = 'the app did not answer with the onboarding page (no answer in 60 tries)'
+            if report is not None:
+                report['failed'] = list(CHECKS)
         elif failed(checks):
             why = 'the app did not answer with the onboarding page: ' + '; '.join('NOT ' + c for c in failed(checks))
+            if report is not None:
+                report['failed'] = failed(checks)
+        else:
+            got, detail = export_checks(base, token, proj, tmp + '/c')
+            bad = failed(got, EXPORT_CHECKS)
+            if report is not None:
+                report['failed'] = bad
+            if bad:
+                why = 'PDF export in the container: ' + '; '.join('NOT ' + c for c in bad) + (' (%s)' % detail if detail else '')
     except (subprocess.SubprocessError, OSError) as e:
         why = str(e)[:200]
     finally:
@@ -135,22 +245,35 @@ def run(root, require_daemon=True):
     if why:
         print('G5 FAIL: ' + redact(why, token))
         return 1
-    print('G5 PASS (route: container, clean clone): ' + '; '.join(CHECKS))
+    print('G5 PASS (route: container, clean clone): ' + '; '.join(CHECKS + EXPORT_CHECKS))
     return 0
 
 
-def control():
+# The export check must be able to fail: with CHROME_BIN at a path that does not exist the app finds no browser.
+MISSING_BROWSER = 'services:\n  app:\n    environment:\n      CHROME_BIN: /nonexistent/chromium\n'
+
+
+def control(root=REPO):
     tmp = tempfile.mkdtemp(prefix='ctrctl-')
     try:
-        shutil.copytree(REPO, tmp + '/c', ignore=shutil.ignore_patterns('.git', 'node_modules', 'data', '__pycache__'))
+        shutil.copytree(root, tmp + '/c', ignore=shutil.ignore_patterns('.git', 'node_modules', 'data', '__pycache__'))
         rd = Path(tmp, 'c', 'README.md')
         text = rd.read_text('utf-8')
         rd.write_text('\n'.join(l for l in text.splitlines() if not l.strip().startswith('docker compose')) + '\n', 'utf-8')
         rc = run(tmp + '/c')
-        print('control: ' + ('fired (FAIL as required)' if rc == 1 else 'DID NOT FIRE'))
-        return 0 if rc == 1 else 1
+        first = rc == 1
+        print('control (no container quickstart line): ' + ('fired (FAIL as required)' if first else 'DID NOT FIRE'))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+    report = {}
+    rc = run(root, override=MISSING_BROWSER, report=report)
+    if rc == 2:   # no daemon here: the export control is unproven, as the route itself is
+        print('control (CHROME_BIN at a missing path): unproven (no container daemon is reachable here)')
+        return 2 if first else 1
+    second = rc == 1 and bool(report.get('failed')) and set(report['failed']) <= set(EXPORT_CHECKS)
+    print('control (CHROME_BIN at a missing path): ' + ('fired (the export check FAILs as required)' if second else
+                                                         'DID NOT FIRE (%s)' % (report.get('failed') or 'rc %d' % rc)))
+    return 0 if first and second else 1
 
 
 if __name__ == '__main__':

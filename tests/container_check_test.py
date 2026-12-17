@@ -4,7 +4,7 @@ try:   # test isolation first: no real data folder or setting reaches a test (te
     from tests import isolation  # noqa: F401
 except ImportError:
     import isolation  # noqa: F401
-import contextlib, io, os, subprocess, sys, unittest, urllib.error
+import contextlib, io, json, os, subprocess, sys, unittest, urllib.error
 from pathlib import Path
 from unittest import mock
 
@@ -100,6 +100,12 @@ class AgainstTheRealApp(unittest.TestCase):
     the page, so reading the token from the page (the old check) could never pass; the environment token does."""
 
     def serve(self, non_loopback):
+        import tempfile
+        tmp = tempfile.TemporaryDirectory()   # a fresh data folder: the export probe saves a profile into it
+        self.addCleanup(tmp.cleanup)
+        env = mock.patch.dict(os.environ, {'JOBKIT_DATA': tmp.name})
+        env.start()
+        self.addCleanup(env.stop)
         import threading
         from http.server import ThreadingHTTPServer
         from server import app
@@ -118,6 +124,30 @@ class AgainstTheRealApp(unittest.TestCase):
         base, token = self.serve(False)
         self.assertEqual(cc.failed(cc.probe(base, token)), ['the page does not carry the token'])
 
+    def test_the_export_probe_makes_downloads_and_reads_back_a_pdf(self):
+        # the same requests the container check sends, against the app itself with a real browser; the read-back
+        # here uses the host's pdftotext on the same file the container's would read
+        from core import ats_check, paths
+        base, token = self.serve(True)
+        profile = json.loads(cc.FIXTURE.read_text('utf-8'))
+        ok, rel, why = cc.export_probe(base, token, profile)
+        self.assertEqual((ok, why), (True, ''))
+        self.assertTrue(rel.endswith('/Robin Example Resume.pdf'), rel)
+        text, pages, tool = ats_check.extract_text(str(paths.out_dir() / rel))
+        self.assertIn(pages, (1, 2))
+        self.assertEqual(tool, 'pdftotext')
+        self.assertTrue(cc.reads_back(text, profile))
+        self.assertFalse(cc.reads_back(text.replace('Robin Example', 'Robin'), profile))
+
+    def test_with_no_browser_the_export_probe_fails_and_says_why(self):
+        base, token = self.serve(True)
+        profile = json.loads(cc.FIXTURE.read_text('utf-8'))
+        with mock.patch.dict(os.environ, {'CHROME_BIN': '/nonexistent/chromium'}):
+            ok, rel, why = cc.export_probe(base, token, profile)
+        self.assertFalse(ok)
+        self.assertIsNone(rel)
+        self.assertIn('the export answered 503: No Chrome or Edge was found', why)
+
 
 class FakeDocker:
     """subprocess.run for git and docker: records each command; `git clone` makes the target folder."""
@@ -135,8 +165,11 @@ class FakeDocker:
         return subprocess.CompletedProcess(argv, 0, out, b'')
 
 
+ALL_EXPORTED = (dict.fromkeys(cc.EXPORT_CHECKS, True), '')
+
+
 class Run(unittest.TestCase):
-    def route(self, app, docker=None):
+    def route(self, app, docker=None, exported=ALL_EXPORTED, **kw):
         docker = docker or FakeDocker()
         out = io.StringIO()
         real = cc.wait_and_probe
@@ -144,9 +177,39 @@ class Run(unittest.TestCase):
                 mock.patch.object(cc.subprocess, 'run', docker), \
                 mock.patch.object(cc.secrets, 'token_urlsafe', return_value=TOKEN), \
                 mock.patch.object(cc, 'wait_and_probe', lambda base, token: real(base, token, app, 3, lambda s: None)), \
+                mock.patch.object(cc, 'export_checks', lambda *a, **k: exported), \
                 contextlib.redirect_stdout(out):
-            rc = cc.run(ROOT)
+            rc = cc.run(ROOT, **kw)
         return rc, out.getvalue(), docker.cmds
+
+    def test_a_failed_export_names_itself_and_prints_ps_and_logs(self):
+        report = {}
+        bad = ({cc.EXPORT_CHECKS[0]: False, cc.EXPORT_CHECKS[1]: False}, 'the export answered 503: No Chrome or Edge was found')
+        rc, out, cmds = self.route(FakeApp(), exported=bad, report=report)
+        self.assertEqual(rc, 1)
+        self.assertIn('G5 FAIL: PDF export in the container: NOT export makes a PDF of 1 or 2 pages; NOT the PDF reads back', out)
+        self.assertIn('(the export answered 503: No Chrome or Edge was found)', out)
+        self.assertEqual(report['failed'], list(cc.EXPORT_CHECKS))
+        self.assert_diagnostics(out, cmds)
+        rc, out, cmds = self.route(FakeApp(), exported=({cc.EXPORT_CHECKS[0]: True, cc.EXPORT_CHECKS[1]: False}, ''))
+        self.assertEqual(rc, 1)
+        self.assertIn('NOT the PDF reads back in the container', out)
+        self.assertNotIn('NOT export makes', out)
+
+    def test_the_pass_line_names_the_export_checks_and_an_override_lands_in_the_clone(self):
+        written = []
+        real_write = cc.Path.write_text
+
+        def spy(path, text, *a, **k):
+            written.append((path.name, text))
+            return real_write(path, text, *a, **k)
+        with mock.patch.object(cc.Path, 'write_text', spy):
+            rc, out, cmds = self.route(FakeApp(), override=cc.MISSING_BROWSER)
+        self.assertEqual(rc, 0, out)
+        self.assertIn(cc.EXPORT_CHECKS[1], out)
+        self.assertEqual(written, [(cc.OVERRIDE, cc.MISSING_BROWSER)])
+        self.assertIn('CHROME_BIN: /nonexistent/chromium', cc.MISSING_BROWSER)
+
 
     def assert_diagnostics(self, out, cmds):
         self.assertIn('--- docker compose ps -a', out)
@@ -205,6 +268,50 @@ class Run(unittest.TestCase):
         self.assertIn('G5 unproven', out.getvalue())
         self.assertTrue(cc.container_commands((ROOT / 'README.md').read_text('utf-8')))
         self.assertEqual(cc.container_commands('## Quickstart\n    python3 server/app.py\n## Next\n'), [])
+
+
+class Export(unittest.TestCase):
+    def test_pdftotext_runs_inside_the_app_container_on_the_exported_file(self):
+        seen = []
+
+        def runner(argv, **kw):
+            seen.append(argv)
+            return subprocess.CompletedProcess(argv, 0, b'Robin Example', b'')
+        self.assertEqual(cc.container_text('proj', '.', 'dev-1/Robin Example Resume.pdf', runner), 'Robin Example')
+        self.assertEqual(seen, [['docker', 'compose', '-p', 'proj', 'exec', '-T', 'app', 'pdftotext', '-layout',
+                                 '/data/out/dev-1/Robin Example Resume.pdf', '-']])
+
+    def test_reads_back_needs_the_name_and_the_bullet_with_spacing_folded(self):
+        profile = json.loads(cc.FIXTURE.read_text('utf-8'))
+        bullet = profile['roles'][0]['bullets'][0]['text']
+        words = bullet.split()
+        text = 'Robin\nExample\n' + ' '.join(words[:3]) + '\n   ' + ' '.join(words[3:])
+        self.assertTrue(cc.reads_back(text, profile))
+        self.assertFalse(cc.reads_back('Robin Example only', profile))
+        self.assertFalse(cc.reads_back('', profile))
+
+    def test_the_control_needs_both_runs_to_fail_and_the_second_only_on_export(self):
+        def runs(*results):
+            it = iter(results)
+
+            def fake(root, override=None, report=None):
+                rc, failed = next(it)
+                if report is not None:
+                    report['failed'] = failed
+                return rc
+            return fake
+        cases = [((1, []), (1, list(cc.EXPORT_CHECKS)), 0),
+                 ((1, []), (1, [cc.EXPORT_CHECKS[0], 'health is 200']), 1),   # it failed for another reason
+                 ((1, []), (0, []), 1),
+                 ((0, []), (1, list(cc.EXPORT_CHECKS)), 1),
+                 ((1, []), (2, []), 2)]
+        import tempfile
+        with tempfile.TemporaryDirectory() as root:
+            Path(root, 'README.md').write_text('## Quickstart\n\n    docker compose up --build\n\n## Next\n', 'utf-8')
+            for first, second, want in cases:
+                with self.subTest(first=first, second=second), mock.patch.object(cc, 'run', runs(first, second)), \
+                        contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(cc.control(root), want)
 
 
 if __name__ == '__main__':

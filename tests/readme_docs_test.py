@@ -82,6 +82,11 @@ class Coverage(unittest.TestCase):
         self.assertEqual(missing(self.fixture, corpus()), [])
 
     def test_each_replaced_sentence_gives_its_new_wording_and_a_reason(self):
+        # the Docker binding sentence, which was wrong (the image alone binds 127.0.0.1), and the sandbox sentence,
+        # which changed (root no longer turns the sandbox off; only the Docker image sets the switch)
+        self.assertEqual([r['old'][-60:] for r in self.fixture['replaced']],
+                         [' use `docker compose up` (it publishes on `127.0.0.1` only).',
+                          'container) or when you set `SHORTLIST_BROWSER_NO_SANDBOX=1`.'])
         for r in self.fixture['replaced']:
             self.assertIn(r['old'], self.fixture['sentences'])
             self.assertTrue(r['new'].strip() and r['reason'].strip(), r)
@@ -93,7 +98,8 @@ class Coverage(unittest.TestCase):
         self.assertIn(one, self.fixture['sentences'])
         self.assertEqual(missing(self.fixture, corpus().replace(one, '')), [one])
         # a replaced sentence counts only when its new wording is there and the old one is not
-        fake = dict(self.fixture, replaced=[{'old': one, 'new': 'Idle connections close after 30 seconds.', 'reason': 'x'}])
+        fake = dict(self.fixture, replaced=self.fixture['replaced'] + [
+            {'old': one, 'new': 'Idle connections close after 30 seconds.', 'reason': 'x'}])
         self.assertEqual(missing(fake, corpus()), [one])
         self.assertEqual(missing(fake, corpus().replace(one, 'Idle connections close after 30 seconds.')), [])
 

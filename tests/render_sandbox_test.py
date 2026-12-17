@@ -33,8 +33,11 @@ class SandboxFlagTest(unittest.TestCase):
         self.assertNotIn('--no-sandbox', self.argv(1000, {}))
         self.assertNotIn('--no-sandbox', self.argv(1000, {'JOBKIT_BROWSER_NO_SANDBOX': '0'}))
 
-    def test_root_adds_it(self):
-        self.assertIn('--no-sandbox', self.argv(0, {}))
+    def test_unset_means_sandboxed_even_as_root(self):
+        # the switch is set only inside the Docker image; running as root no longer turns the sandbox off by itself
+        self.assertNotIn('--no-sandbox', self.argv(0, {}))
+        self.assertNotIn('--no-sandbox', self.argv(1000, {}))
+        self.assertIn('--no-sandbox', self.argv(0, {'SHORTLIST_BROWSER_NO_SANDBOX': '1'}))
 
     def test_env_var_adds_it(self):
         self.assertIn('--no-sandbox', self.argv(1000, {'JOBKIT_BROWSER_NO_SANDBOX': '1'}))
