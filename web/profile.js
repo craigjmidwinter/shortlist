@@ -321,13 +321,16 @@
       const pf = out.preferences || {};
       if (pf.comp_floor === '' || pf.comp_floor === undefined) pf.comp_floor = null;
       else if (pf.comp_floor !== null) { const n = parseFloat(pf.comp_floor); pf.comp_floor = isFinite(n) ? n : pf.comp_floor; }
-      let detail = [];
+      let detail = [], refused = false;
       action(saveBtn, { busy: 'Saving…',
-        run: function (sig) { return api('PUT', '/api/profile', out, sig).then(function (r) { detail = (r.body && r.body.errors) || []; return r; }); },
+        // the revision this copy was loaded at: a save from an older copy is refused and nothing is written
+        run: function (sig) { return api('PUT', '/api/profile', out, sig, revHeader()).then(function (r) { detail = (r.body && r.body.errors) || []; refused = r.status === 409 && !!(r.body && r.body.stale); return r; }); },
         failed: function () {
           if (detail.length) saveErrors.appendChild(el('ul', { 'class': 'save-errors' }, detail.map(function (e) { return el('li', { text: (e.path ? e.path + ': ' : '') + e.message }); })));
+          if (refused) refreshCopy();   // reload, keeping the unsaved edits (or say it could not)
         },
-        done: function () {
+        done: function (b) {
+          if (b && b.revision) state.profileRev = b.revision;
           delete out.ledger;   // sent once with the save (added to claims.json), never part of the profile
           delete out.bank_import;   // the staged bullet bank was kept by the save; never part of the profile
           state.profile = L.clone(out); p = L.clone(out);
@@ -340,11 +343,41 @@
         } });
     });
     const discardBtn = button('Discard changes', { id: 'profile-discard' }, function () {
+      if (stale) { state.profile = stale.profile; state.profileRev = stale.revision; stale = null; }   // the saved profile
       p = L.clone(state.profile); lost = stored.map(function (u) { return { section: u.section, text: u.text }; });
       dirty = false; saveBtn.disabled = true; discardBtn.disabled = true; saveErrors.textContent = ''; mergeBox.textContent = '';
       redraw(); saveNote.textContent = 'Changes discarded.';
     });
     saveBtn.disabled = true; discardBtn.disabled = true;
+
+    // -- the copy and the saved profile --
+    // Other panels on this screen write the profile (Build your knowledge base, Make this a bullet or a project, an
+    // undo). After each write the copy is read again from the server, so a Save never sends an older copy back and
+    // never drops what they saved. Unsaved edits are kept on top (lib.mergeEdits); when both changed the same item,
+    // the screen says it could not keep them, and Discard loads the saved profile.
+    let stale = null;
+    // always sent: a save without it is refused (428); an empty one, from a copy with no revision, is refused as
+    // stale (409) and the screen reloads
+    function revHeader() { return { 'X-Profile-Revision': state.profileRev || '' }; }
+    function refreshCopy() {
+      return api('GET', '/api/profile').then(function (r) {
+        if (!r.ok || gone) return false;
+        if (!dirty) {
+          state.profile = r.body; state.profileRev = r.revision; p = L.clone(r.body); stale = null; redraw();
+          return true;
+        }
+        const m = L.mergeEdits(state.profile, p, r.body);
+        if (m.conflicts.length) {
+          stale = { profile: r.body, revision: r.revision };
+          saveNote.textContent = 'Your profile changed elsewhere, and some of your unsaved edits change the same items (' +
+            m.conflicts.slice(0, 3).join(', ') + '). They could not be kept: copy them, then press Discard changes to load the saved profile.';
+          return false;
+        }
+        state.profile = r.body; state.profileRev = r.revision; p = m.profile; stale = null; redraw();
+        saveNote.textContent = 'Your profile changed elsewhere. It was reloaded and your unsaved edits were kept: check them, then press Save.';
+        return true;
+      });
+    }
 
     function build() {
       const c = p.contact, pf = p.preferences, home = pf.home_location = pf.home_location || { city: '', region: '', country: '', city_pattern: '' };
@@ -428,21 +461,31 @@
         undo (the answer stays); then the answers that can still become bullets. Answers are evidence: they never
         print by themselves (core/answer_bullets.py). */
     const addedBox = el('section', { id: 'what-was-added', 'class': 'panel', 'aria-labelledby': 'h-added' });
+    // the answers list takes the focus once, on arrival through the notice link; never after a confirm or an undo
+    let arrival = target === WAITING;
+    // what the last undo did, shown once at the top of What was added: with a project kept, the server's note
+    // ("The project <name> stays: you added N other lines to it since.")
+    let undoNote = '';
+    // after a bullet or a project is confirmed or undone: the profile and What was added are read again
+    function afterChange(b) {
+      refreshCopy().then(function () {
+        if (gone) return;
+        if (b && b.added) paintAdded(b); else loadAdded();
+      });
+    }
     function paintAdded(v) {
       v = { added: v.added || [], waiting: v.waiting || [], notice: v.notice || '', places: v.places || [] };
       addedBox.textContent = '';
-      if (!v.added.length && !v.waiting.length) { addedBox.hidden = true; return; }
+      const said = undoNote;
+      undoNote = '';
+      if (!v.added.length && !v.waiting.length && !said) { addedBox.hidden = true; return; }
       addedBox.hidden = false;
+      if (said) addedBox.appendChild(el('p', { 'class': 'notice', id: 'undo-note', role: 'status', text: said }));
       // a route the hash router knows: the Profile screen, opened at the answers that can become bullets
       if (v.notice) addedBox.appendChild(el('p', { 'class': 'notice', id: 'answers-notice' }, [el('a', { href: WAITING_HREF, text: v.notice })]));
       addedBox.appendChild(el('h2', { id: 'h-added', tabindex: '-1', text: 'What was added (' + v.added.length + ')' }));
       const msg = el('p', { 'class': 'inline-error', role: 'alert', hidden: 'hidden' });
-      function after(b) {
-        api('GET', '/api/profile').then(function (r) {
-          if (!r.ok || gone) return;
-          state.profile = r.body; p = L.clone(r.body); build(); paintAdded(b);
-        });
-      }
+      const after = afterChange;
       function blocked() {
         if (!dirty) return false;
         msg.hidden = false; msg.textContent = 'Save or discard your profile edits first.';
@@ -453,24 +496,134 @@
         const undo = button('Undo', { 'class': 'small link added-undo' }, function () {
           if (blocked()) return;
           action(undo, { busy: 'Removing…', host: msg, run: function (sig) { return api('POST', '/api/answer-bullets/' + encodeURIComponent(x.bullet_id) + '/undo', {}, sig); },
-            done: function (b) { JK.announce('Bullet removed. The answer stays.'); after(b); } });
+            done: function (b) {
+              undoNote = 'Bullet removed. The answer stays.' + (b && b.note ? ' ' + b.note : '');
+              JK.announce(undoNote); after(b);
+            } });
         });
         return el('li', { 'data-bullet': x.bullet_id }, [el('span', { text: x.text }),
-          el('span', { 'class': 'muted', text: ' — under ' + x.entry_label + ', added ' + (x.added || '') + ', from answer ' + x.answer_id + (x.answer_text ? ': “' + x.answer_text + '”' : '') }), undo]);
+          el('span', { 'class': 'muted', text: ' — ' + (x.kind === 'project' ? 'a new project, ' + x.entry_label : 'under ' + x.entry_label) + ', added ' + (x.added || '') + ', from answer ' + x.answer_id + (x.answer_text ? ': “' + x.answer_text + '”' : '') }), undo]);
       })));
       if (v.waiting.length) {
         const head = el('h3', { id: WAITING, tabindex: '-1', text: 'Answers that can become bullets (' + v.waiting.length + ')' });
         addedBox.appendChild(head);
-        if (target === WAITING) { head.scrollIntoView({ block: 'start' }); head.focus(); }
+        if (arrival) { head.scrollIntoView({ block: 'start' }); head.focus(); }
         addedBox.appendChild(el('ul', { id: 'waiting-list' }, v.waiting.map(function (a) {
           return el('li', { 'data-answer': a.id }, [el('q', { text: a.text }), el('span', { 'class': 'muted', text: ' (' + a.state + ')' }),
             JK.makeBullet(a, v.places, function (b) { after(b); })]);
         })));
       }
       addedBox.appendChild(msg);
+      arrival = false;
     }
     function loadAdded() {
       api('GET', '/api/answer-bullets').then(function (r) { if (r.ok && !gone) paintAdded(r.body); });
+    }
+
+    /** "Make this a project": for an answer about work the profile does not have yet. A draft entry (name, dates and
+        one bullet, from the answer's own words; a provider may tighten only the bullet, through the fact guard) that
+        the person edits and confirms. Nothing is created without the confirm. */
+    function makeProject(a, done) {
+      const box = el('div', { 'class': 'make-project', 'data-answer': a.id });
+      const msg = el('p', { 'class': 'inline-error', role: 'alert', hidden: 'hidden' });
+      const start = button('Make this a project', { 'class': 'small make-project-start' }, function () {
+        action(start, { busy: 'Drafting…', host: msg, timeout: 120000,
+          run: function (sig) { return api('POST', '/api/answers/' + encodeURIComponent(a.id) + '/project-draft', {}, sig); },
+          done: function (d) {
+            box.textContent = '';
+            const name = el('input', { type: 'text', 'class': 'make-project-name', maxlength: '80', 'aria-label': 'Project name' });
+            const from = el('input', { type: 'text', 'class': 'make-project-start-date', maxlength: '7', placeholder: '2021', 'aria-label': 'Start (a year, or year-month)' });
+            const to = el('input', { type: 'text', 'class': 'make-project-end-date', maxlength: '7', placeholder: '2022', 'aria-label': 'End (leave empty for one date or ongoing)' });
+            const ta = el('textarea', { rows: '2', 'class': 'make-project-text', maxlength: '300', 'aria-label': 'The bullet, in your words' });
+            name.value = d.name; from.value = d.start; to.value = d.end; ta.value = d.text;
+            const ok = button('Confirm: add this project', { 'class': 'primary small make-project-confirm' }, function () {
+              action(ok, { busy: 'Adding…', host: msg,
+                run: function (sig) { return api('POST', '/api/answers/' + encodeURIComponent(a.id) + '/project', { name: name.value, start: from.value, end: to.value, text: ta.value }, sig); },
+                done: function (b) { JK.announce('Project added to your profile.'); done(b); } });
+            });
+            box.appendChild(el('p', { 'class': 'muted', text: (d.by === 'provider' ? 'The bullet was tightened by your provider. ' : 'From your answer\'s own words. ') + 'Edit it, then confirm.' + (d.fallback ? ' (The provider\'s wording was not used: ' + d.fallback + '.)' : '') }));
+            [['Name', name], ['Start', from], ['End', to], ['Bullet', ta]].forEach(function (f) { box.appendChild(el('label', { 'class': 'field' }, [el('span', { text: f[0] }), f[1]])); });
+            box.appendChild(el('p', { 'class': 'actions' }, [ok, button('Cancel', { 'class': 'small' }, function () { box.textContent = ''; box.appendChild(start); box.appendChild(msg); })]));
+            box.appendChild(msg);
+          } });
+      });
+      box.appendChild(start); box.appendChild(msg);
+      return box;
+    }
+
+    /** Build your knowledge base: questions from your own profile, outside any posting, found by plain code. Off
+        until opened; one question at a time, at most 5 in a sitting; every answer gets the shape check and its one
+        follow-up; answers are evidence and print only as a bullet or project you confirm (core/kb_questions.py). */
+    const kbBox = el('section', { id: 'kb-build', 'class': 'panel', 'aria-labelledby': 'h-kb' });
+    function kbPost(btn, body, host, done) {
+      const writes = ['answer', 'enough', 'never', 'undo'].indexOf(body.action) >= 0;
+      action(btn, { busy: 'Saving…', host: host, run: function (sig) { return api('POST', '/api/kb/questions', body, sig); },
+        done: function (b) { done(b); if (writes) refreshCopy(); } });   // every write: the copy is read again
+    }
+    function paintKb(v) {
+      kbBox.textContent = '';
+      kbBox.appendChild(el('h2', { id: 'h-kb', text: 'Build your knowledge base' }));
+      const msg = el('p', { 'class': 'inline-error', role: 'alert', hidden: 'hidden' });
+      const other = button('Tell me about something else', { 'class': 'small kb-other' }, function () { kbPost(other, { action: 'other' }, msg, paintKb); });
+      if (v.saved) {
+        const made = el('div', { 'class': 'kb-saved' }, [el('p', { 'class': 'muted', text: 'Saved in your profile as evidence: it counts toward your fit now and prints only once you confirm it.' })]);
+        made.appendChild(v.make === 'project' ? makeProject(v.saved, afterChange) : JK.makeBullet(v.saved, v.places || [], afterChange));
+        kbBox.appendChild(made);
+      }
+      const q = v.question;
+      if (!v.open && !q) {
+        const start = button('Build your knowledge base', { 'class': 'kb-open' }, function () { kbPost(start, { action: 'open' }, msg, paintKb); });
+        kbBox.appendChild(el('p', { 'class': 'muted', text: 'Questions from your own profile: a job with no result, a skill no line shows. Up to 5 at a time; nothing is asked until you start.' }));
+        kbBox.appendChild(el('p', { 'class': 'actions' }, [start, other]));
+      } else if (!q) {
+        kbBox.appendChild(el('p', { 'class': 'muted kb-done', text: v.remaining ? 'That is all for this sitting.' : 'No more questions from your profile.' }));
+        const stop = button('Done', { 'class': 'small kb-not-now' }, function () { kbPost(stop, { action: 'not_now' }, msg, paintKb); });
+        kbBox.appendChild(el('p', { 'class': 'actions' }, [other, stop]));
+      } else {
+        const exits = q.exits || { never: 'I have never done that', enough: "That's all I have" };
+        if (q.id !== 'other') kbBox.appendChild(el('p', { 'class': 'muted kb-left', text: v.left + ' left in this sitting' }));
+        const ta = el('textarea', { rows: '2', 'class': 'kb-text', maxlength: String(v.max_text || 300), 'aria-label': 'Your answer' });
+        const sel = el('select', { 'class': 'kb-target', 'aria-label': 'Which job or project was this at?' },
+          [el('option', { value: '', text: 'None of these: something not in my profile yet' })].concat((v.places || []).map(function (x) { return el('option', { value: x.id, text: x.label }); })));
+        sel.value = q.target || '';
+        // the entry named in the question is the app's guess: it counts as where once changed or confirmed
+        let touched = false;
+        sel.addEventListener('change', function () { touched = true; });
+        function send(btn, act, confirmed) {
+          kbPost(btn, { action: act, id: q.id, text: ta.value, target: confirmed || sel.value, target_confirmed: touched || !!confirmed }, msg, function (b) {
+            JK.announce(b.saved ? 'Answer saved.' : b.question && b.question.follow_up ? 'One follow-up question.' : 'Recorded.');
+            paintKb(b);
+          });
+        }
+        const head = q.follow_up
+          ? [el('p', { 'class': 'kb-so-far' }, [el('span', { 'class': 'muted', text: 'You said: ' }), el('q', { text: q.so_far })]),
+             el('p', { 'class': 'kb-follow-up', text: q.follow_up_question }), el('p', { 'class': 'muted kb-reason', text: q.reason })]
+          : [el('p', { 'class': 'kb-question', text: q.question })];
+        const save = button(q.follow_up ? 'Add to my answer' : 'Save answer', { 'class': 'primary small kb-save' }, function () { send(save, 'answer'); });
+        const offer = q.follow_up && q.offer ? button('Yes, at ' + q.offer.label, { 'class': 'small kb-offer-yes' }, function () { send(offer, 'answer', q.offer.id); }) : null;
+        const enough = button(exits.enough, { 'class': 'small kb-enough' }, function () { send(enough, 'enough'); });
+        const never = button(exits.never, { 'class': 'small kb-never' }, function () { send(never, 'never'); });
+        const notNow = button('Not now', { 'class': 'small kb-not-now' }, function () { kbPost(notNow, { action: 'not_now' }, msg, paintKb); });
+        kbBox.appendChild(el('div', { 'class': 'kb-q', 'data-gap': q.id, 'data-state': q.state || 'open' }, head.concat([
+          el('p', { 'class': 'muted kb-would-add', text: q.would_add || '' }), ta,
+          el('label', { 'class': 'field' }, [el('span', { text: 'Where was this?' }), sel]),
+          el('p', { 'class': 'actions' }, (offer ? [offer] : []).concat([save, enough, never, notNow]))])));
+        if (q.id !== 'other') kbBox.appendChild(el('p', { 'class': 'actions' }, [other]));
+      }
+      const d = v.declined || [];
+      if (d.length) {
+        kbBox.appendChild(el('h3', { text: 'Declined (' + d.length + ')' }));
+        kbBox.appendChild(el('ul', { id: 'kb-declined' }, d.map(function (x) {
+          const undo = x.undo ? button('Undo', { 'class': 'small link kb-undo' }, function () {   // reopens the question once
+            kbPost(undo, { action: 'undo', id: x.id }, msg, function (b) { JK.announce('Question reopened.'); paintKb(b); });
+          }) : null;
+          return el('li', { 'data-gap': x.id }, [el('span', { text: x.label }), el('span', { 'class': 'muted', text: ' \u2014 ' + x.state }), undo]);
+        })));
+      }
+      kbBox.appendChild(msg);
+    }
+    function loadKb() {
+      api('POST', '/api/kb/questions', { action: 'view' }).then(function (r) { if (r.ok && !gone) paintKb(r.body); });
     }
     JK.show(
       el('div', { 'class': 'profile-head' }, [el('h1', { 'data-screen': 'profile', text: 'Profile' }), el('span', {}, [rereadBtn, rereadModelRow, fileInput, rereadErr, el('a', { href: '#/sources', text: 'Markdown pipeline import in Sources' })])]),
@@ -479,7 +632,7 @@
       })),
       // room for a later lap: changes made by your own assistant will be listed here, each with an undo
       el('div', { id: 'assistant-changes', role: 'status', hidden: 'hidden' }),
-      addedBox,
+      addedBox, kbBox,
       el('a', { href: '#/settings', text: 'Resume design in Settings' }), mergeBox, root,
       el('div', { 'class': 'savebar' }, [saveBtn, discardBtn, saveNote]),
       saveErrors
@@ -488,6 +641,7 @@
     if (target) focusItem(target);
     loadCites();
     loadAdded();
+    loadKb();
   }
 
   JK.route('settings', function () {
@@ -509,8 +663,18 @@
         updated.preferences.role_family = family.value.trim();
         save.disabled = true;
         try {
-          const r = await api('PUT', '/api/profile', updated);
+          const hdr = function () { return { 'X-Profile-Revision': state.profileRev || '' }; };
+          let r = await api('PUT', '/api/profile', updated, undefined, hdr());
+          if (r.status === 409 && r.body && r.body.stale) {   // an older copy: read the saved profile, put the change on it, once
+            const fresh = await api('GET', '/api/profile');
+            if (!fresh.ok) throw Error(fresh.body.error);
+            state.profile = fresh.body; state.profileRev = fresh.revision;
+            updated.preferences = Object.assign({}, fresh.body.preferences, { role_family: family.value.trim() });
+            Object.keys(fresh.body).forEach(function (k) { if (k !== 'preferences') updated[k] = L.clone(fresh.body[k]); });
+            r = await api('PUT', '/api/profile', updated, undefined, hdr());
+          }
           if (!r.ok) throw Error(r.body.error);
+          if (r.body && r.body.revision) state.profileRev = r.body.revision;
           state.profile = updated;
           note.textContent = 'Role family saved.';
           JK.loadList();

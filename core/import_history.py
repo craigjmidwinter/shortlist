@@ -210,6 +210,11 @@ def preview(files):
 
 
 def apply(files, token):
+    with profile.LOCK:   # it reads the profile, checks the snapshot and saves: one load-modify-save
+        return _apply(files, token)
+
+
+def _apply(files, token):
     if not isinstance(token, str) or not token.isascii() or not token:
         raise ValueError('Preview the files before importing.')
     return _run(files, token)

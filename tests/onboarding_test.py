@@ -166,7 +166,8 @@ class OnboardingTest(unittest.TestCase):
         edited['contact']['name'] = 'Robin Q. Example'
         edited['roles'][0]['bullets'][0]['text'] = 'Edited by hand.'
         code, body = self.post('/api/onboarding/confirm', edited)
-        self.assertEqual((code, body), (200, {'ok': True}))
+        # the new profile's revision, so the Profile copy can save (PUT /api/profile)
+        self.assertEqual((code, body), (200, {'ok': True, 'revision': profile_mod.revision()}))
         self.assertEqual(json.loads(profile_mod.profile_path().read_text('utf-8')), edited)
         code, _ = self.post('/api/onboarding/confirm', edited)  # no silent overwrite
         self.assertEqual(code, 409)

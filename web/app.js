@@ -108,7 +108,8 @@
     if (r.status === 401) return await tokenRefused();
     let j = {};
     try { j = await r.json(); } catch (e) { j = { error: 'The app sent a reply this page could not read.' }; }
-    return { ok: r.ok, body: j };
+    // the saved profile's revision, sent with GET /api/profile: a save from an older copy is refused (409)
+    return { ok: r.ok, status: r.status, body: j, revision: (r.headers && r.headers.get && r.headers.get('X-Profile-Revision')) || '' };
   }
 
   // ---- the one helper behind every action button ---------------------------------------------
@@ -1060,13 +1061,14 @@
           delete p.ledger;   // claims and deny patterns went to claims.json with the confirm; never part of the profile
           delete p.bank_import;   // the staged bullet bank was kept by the confirm; never part of the profile
           await setUnplaced(lost);
-          return { ok: true, body: { profile: p } };
+          return { ok: true, body: { profile: p, revision: r.body.revision || '' } };
         },
         done: function (b) {
           store.set('jobkit-search', search);
           store.set('jobkit-filters-default', L.cleanFilters({ keywords: search.keywords, maxAgeDays: search.max_age_days }));
           store.drop(LIST_KEY); store.drop('jobkit-last-visit');
           state.profile = b.profile;
+          state.profileRev = b.revision;   // a Profile save sends it back (PUT /api/profile)
           state.firstRun = true;
           if (srcInfo && srcInfo.wrapped && srcInfo.keywords) state.pendingSearch = search;
           enterApp();
@@ -1167,6 +1169,7 @@
     const r = await api('GET', '/api/profile');
     if (!r.ok) return show(el('h1', { text: 'Welcome' }), errorBox((r.body.error || 'Could not load your profile.') + ' Fix profile.json in the data folder, then reload.', function () { location.reload(); }));
     state.profile = r.body;
+    state.profileRev = r.revision;
     await loadReview();
     enterApp();
     render();

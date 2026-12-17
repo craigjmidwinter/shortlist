@@ -8,7 +8,7 @@ and a tailored line citing one is refused (core/tailor.check_line).
 "Make this a bullet" drafts one bullet from a complete or partial answer:
 - with no model: the answer's own words, trimmed to one bullet, under the role (or project) it was matched to;
 - with a provider set: the provider may tighten the wording, and the fact guard must pass: every number, name, tool
-  and date in the bullet appears in the answer or the profile. If it does not, the no-model draft is used.
+  and date in the bullet appears in the answer or the role or project it was matched to. If it does not, the no-model draft is used.
 The person edits it and confirms. Only then does it join that role in the profile, as an ordinary bullet with
 `answer` (the answer's id, its cite) and `added` (the day). It ranks like any other bullet, with no boost. The Fit
 check's "yes becomes a bullet after you confirm" uses this same path (fit.confirm). "What was added" lists every
@@ -112,19 +112,30 @@ PROMPT = ('Rewrite this answer as ONE resume bullet in the past tense, at most 3
           'Answer: %s\n')
 
 
+def matched_text(profile, answer):
+    """The words of the role or project the answer was matched to: its title, company, dates and place (or name and
+    link) and its lines. '' when it has none."""
+    eid = target(profile, answer)
+    for e in (profile.get('roles') or []) + (profile.get('projects') or []):
+        if eid and e.get('id') == eid:
+            head = ' '.join(str(e.get(k) or '') for k in ('title', 'company', 'location', 'start', 'end', 'name', 'url'))
+            return '\n'.join([head] + [b.get('text') or '' for b in e.get('bullets') or []])
+    return ''
+
+
 def grounded(text, answer, profile):
-    """'' when every number, name, tool and date in `text` appears in the answer or the profile, else the reason."""
+    """'' when every number, name, tool and date in `text` appears in the answer or in the role or project it was
+    matched to (not anywhere else in the profile), else the reason."""
     from . import tailor
-    idx = tailor._item_index(profile)
-    sources = [answer.get('text') or ''] + [v['text'] for v in idx.values()]
+    sources = [answer.get('text') or '', matched_text(profile, answer)]
     problems = fact_guard.check_lines([text], fact_guard.Sources(sources))
     if problems:
         kind, tok, _ctx = problems[0]
-        return 'it brings in a %s that is not in the answer or the profile: %s' % (kind, tok)
+        return 'it brings in a %s that is not in the answer or its job or project: %s' % (kind, tok)
     joined = ' \n'.join(sources)
     for term in sorted(tailor._vocab(profile)):
         if tailor._has_term(text, term) and not tailor._has_term(joined, term):
-            return 'it names a skill that is not in the answer or the profile: %s' % term
+            return 'it names a skill that is not in the answer or its job or project: %s' % term
     return ''
 
 
@@ -206,17 +217,118 @@ def confirm(profile, aid, text, entry_id=''):
 
 
 def undo(profile, bid):
-    """Remove a bullet that came from an answer; the answer stays. Returns the new profile."""
+    """Remove a bullet that came from an answer; the answer stays. Returns the new profile (see undo_note)."""
+    return undo_note(profile, bid)[0]
+
+
+def undo_note(profile, bid):
+    """Remove the one line that came from an answer, matched by its bullet id; the answer stays. A project made from
+    an answer ("Make this a project") goes too only when nothing else is in it: lines the person added to it since
+    stay, with the project, and the note says so. Returns (new profile, note: '' or a sentence for the person)."""
     new = json.loads(json.dumps(profile))
     for e in (new.get('roles') or []) + (new.get('projects') or []):
         for b in list(e.get('bullets') or []):
-            if b.get('id') == bid:
-                if not b.get('answer'):
-                    raise BulletError('That bullet did not come from an answer.', 409)
-                e['bullets'].remove(b)
-                _save(new)
-                return new
+            if b.get('id') != bid:
+                continue
+            if not b.get('answer'):
+                raise BulletError('That bullet did not come from an answer.', 409)
+            e['bullets'].remove(b)   # only this line, by its id
+            note = ''
+            made = e.get('answer') and e.get('answer') == b.get('answer') and e in (new.get('projects') or [])
+            if made and not e['bullets']:
+                new['projects'].remove(e)   # nothing else in it: the project L5 created goes
+                for a in new.get('answers') or []:   # the answer stays, no longer tied to a project that is gone
+                    if a.get('id') == b['answer'] and a.get('project') == e.get('id'):
+                        a.pop('project')
+            elif made:
+                e.pop('answer')   # it holds the person's own lines now: it is theirs, and a later undo never removes it
+                n = len(e['bullets'])
+                note = 'The project %s stays: you added %d other line%s to it since.' % (e.get('name') or e.get('id'), n, '' if n == 1 else 's')
+            _save(new)
+            return new, note
     raise BulletError('There is no bullet with that id.', 404)
+
+
+# ---- "Make this a project": an answer about work the profile does not have yet ---------------------------------
+
+_YEAR4 = re.compile(r'\b(?:19|20)\d{2}\b')
+_CAP = r"([A-Z][\w&.'\-]*(?:\s+[A-Z][\w&.'\-]*)*)"
+# the verbs and joining words match in any case; the name itself must start with a capital
+_NAME_MADE = re.compile(r"^(?i:(?:i\s+)?(?:built|made|wrote|created|started|launched|ran|designed|founded|organi[sz]ed|"
+                        r"developed|set\s+up)\s+(?:the\s+|a\s+|an\s+)?)" + _CAP)
+_NAME_CALLED = re.compile(r"\b(?i:called|named)\s+" + _CAP)
+_NAME_AT = re.compile(r"\b(?i:at|for|with|on)\s+(?i:the\s+)?" + _CAP)
+
+
+def project_name(text):
+    """A name for the project, from the answer's own words: a capitalised name right after the verb it starts with
+    ("Built Shift Board, ..."), or after called/named, or after at/for/with/on; else its first words."""
+    t = (text or '').strip()
+    for rx in (_NAME_MADE, _NAME_CALLED, _NAME_AT):
+        for m in rx.finditer(t):
+            words = m.group(1).rstrip('.').split()
+            if words and words[0].casefold() not in shape_months():
+                return ' '.join(words)[:80]
+    first = re.split(r'[.;:,]', re.sub(r'\s+', ' ', text or '').strip())[0]
+    return ' '.join(first.split()[:6])[:80]
+
+
+def shape_months():
+    from . import answer_shape
+    return answer_shape._MONTHS
+
+
+def project_dates(text):
+    """(start, end) from the years the answer names: the first and the last ('' when it names one year or none for
+    the end; ('', '') with none)."""
+    years = sorted(set(_YEAR4.findall(text or '')))
+    if not years:
+        return '', ''
+    return years[0], (years[-1] if len(years) > 1 else '')
+
+
+def project_draft(profile, aid, provider=None):
+    """The proposed project: {answer_id, name, start, end, text, by, fallback}. Name and dates come from the answer's
+    own words; only the bullet may be tightened by a provider, through the same guard (answer only: there is no
+    matched entry yet). Pure: it changes nothing."""
+    a = _answer(profile, aid)
+    start, end = project_dates(a['text'])
+    b = draft(profile, aid, provider, answer={'text': a['text'], 'role': '', 'project': ''})
+    return {'answer_id': aid, 'name': project_name(a['text']), 'start': start, 'end': end, 'text': b['text'],
+            'by': b['by'], 'fallback': b['fallback']}
+
+
+def confirm_project(profile, aid, name, start, end, text):
+    """The person confirmed the project: it is added with its one bullet, citing the answer, and the answer is tied
+    to it. Returns (bullet id, profile)."""
+    new = json.loads(json.dumps(profile))
+    a = _answer(new, aid)
+    if bullet_of(new, aid)[0]:
+        raise BulletError('That answer is already a bullet.', 409)
+    n = re.sub(r'\s+', ' ', name if isinstance(name, str) else '').strip()
+    if not n or len(n) > 80:
+        raise BulletError('Give the project a name of 1 to 80 characters.')
+    dates = []
+    for v in (start, end):
+        v = (v if isinstance(v, str) else '').strip()
+        if v and not re.fullmatch(r'(?:19|20)\d{2}(?:-(?:0[1-9]|1[0-2]))?', v):
+            raise BulletError('Write a date as a year (2021) or a year and month (2021-04).')
+        dates.append(v)
+    hit = fact_guard.deny_match(n, fact_guard.deny_list(new))
+    if hit:
+        raise BulletError('That matches a phrase on your "Not true of me" list: %s.' % hit)
+    pid = _new_id('project-', set(profile_mod.all_ids(new)))
+    project = {'id': pid, 'name': n, 'url': '', 'bullets': [], 'answer': aid}
+    if dates[0]:
+        project['start'] = dates[0]
+    if dates[1]:
+        project['end'] = dates[1]
+    new.setdefault('projects', []).append(project)
+    if not a.get('role') and not a.get('project'):
+        a['project'] = pid
+    bid = add(new, aid, text, pid)
+    _save(new)
+    return bid, new
 
 
 def _label(e):
@@ -234,7 +346,8 @@ def added(profile):
             if b.get('answer'):
                 out.append({'bullet_id': b['id'], 'text': b.get('text') or '', 'entry_id': e.get('id'),
                             'entry_label': _label(e), 'added': b.get('added') or '', 'answer_id': b['answer'],
-                            'answer_text': texts.get(b['answer'], '')})
+                            'answer_text': texts.get(b['answer'], ''),
+                            'kind': 'project' if e.get('answer') == b['answer'] and 'name' in e else 'bullet'})
     return sorted(out, key=lambda x: x['added'], reverse=True)
 
 

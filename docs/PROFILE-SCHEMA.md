@@ -33,10 +33,10 @@ Code: `core/profile.py`. Example: `fixtures/robin-profile.json` (invented).
 | `skills[]` | object | `id`, `name`, `category` |
 | `education[]` | object | `id`, `school`, `degree`, `start`, `end` |
 | `stories[]` | object | `id`, `title`, `text`, `tags` (list of text) |
-| `answers[]` | object | `id`, `question`, `text`; optional `role` (a role id, or empty), `requirement`, `source`, `added`, `state` (`complete`, or `partial` when you chose "That's all I have" or the one follow-up left something unnamed). optional `project` (a project id, for an answer Common gaps tied to a project). A fit question saves your answer here with `source` `"you"`: the text is exactly what you typed (with your follow-up, if one was asked). An answer is evidence: it counts toward the fit at once and never prints by itself. It reaches a resume only as a bullet you confirm ("Make this a bullet"), which joins the role or project as an ordinary bullet with `answer` (the answer's id) and `added` (the day) |
+| `answers[]` | object | `id`, `question`, `text`; optional `role` (a role id, or empty), `requirement`, `source`, `added`, `state` (`complete`, or `partial` when you chose "That's all I have" or the one follow-up left something unnamed). optional `project` (a project id, for an answer Common gaps or Build your knowledge base tied to a project), `gap` (the Build your knowledge base question it answers, such as `role-no-outcome:role-2`, or `other`). A fit question saves your answer here with `source` `"you"`: the text is exactly what you typed (with your follow-up, if one was asked). An answer is evidence: it counts toward the fit at once and never prints by itself. It reaches a resume only as a bullet you confirm ("Make this a bullet"), which joins the role or project as an ordinary bullet with `answer` (the answer's id) and `added` (the day) |
 | `headlines[]` | object | optional. `id`, `text`: short positioning lines you write, such as "Staff platform engineer". One is shown under your name; tailoring picks the one that fits the posting and cites it. Never an employer's name |
 | `competencies[]` | object | optional. `id`, `text`: a short list of strength areas, shown as one line after the summary |
-| `projects[]` | object | optional. `id`, `name`, `url`, `bullets[]` (`id`, `text`; optional `source`, `answer`, `added`): shown as a Projects section. A line with `source` `"you"` and no `answer` is an answer Common gaps saved before answers became evidence: it counts toward the fit and does not print until you make it a bullet |
+| `projects[]` | object | optional. `id`, `name`, `url`, `bullets[]` (`id`, `text`; optional `source`, `answer`, `added`); optional `start`, `end` (printed after the name) and `answer` (the answer a project was made from with "Make this a project"): shown as a Projects section. A line with `source` `"you"` and no `answer` is an answer Common gaps saved before answers became evidence: it counts toward the fit and does not print until you make it a bullet |
 | `education[].location`, `education[].status` | text | optional. Where the school is, and a status such as "incomplete", printed after the program |
 | `deny[]` | list of text | optional. Phrases you say are not true of you. A line that contains one is never imported, tailored in or printed, and each one stripped is reported |
 | `roles[].previous_titles` | list of text | optional. Earlier titles at the same employer, shown in brackets after the title ("prev. …") |
@@ -70,6 +70,10 @@ Code: `core/profile.py`. Example: `fixtures/robin-profile.json` (invented).
 
 ## API
 
-- `GET /api/profile` returns the profile, or 404 `{"error": ...}` when none is saved.
-- `PUT /api/profile` takes the whole profile as the body. Valid data is written; invalid data gives 422 with
-  `{"error": ..., "errors": [...]}` and nothing is written.
+- `GET /api/profile` returns the profile, or 404 `{"error": ...}` when none is saved. The `X-Profile-Revision`
+  response header names the saved profile's revision (a hash of the file).
+- `PUT /api/profile` takes the whole profile as the body, and the revision it was loaded at in the
+  `X-Profile-Revision` request header (empty when there was no profile). Valid data is written; invalid data gives
+  422 with `{"error": ..., "errors": [...]}` and nothing is written. Without the header it gives 428, and with an older
+  revision 409 (`"stale": true`, the current `"revision"`); nothing is written in either case. A save returns the new
+  `"revision"`.

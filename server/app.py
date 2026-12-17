@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Shortlist server (lap 1): standard library only. Serves web/ and a tiny JSON API."""
 from dataclasses import asdict
-import base64, binascii, email.parser, email.policy, hmac, json, os, re, secrets, shutil, sys, tempfile, urllib.parse
+import base64, binascii, email.parser, email.policy, hmac, json, os, re, secrets, shutil, sys, tempfile, threading, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from core import profile as profile_mod, paths, extract, postings, match, picks, tailor as tailor_mod, provider as provider_mod
 from core import ats_check, render_cover, render_resume, track, fit, fitq, interviews, modules, mailtriage
 from core import bullet_bank, review_lists, workmode, rolefamily, import_model, fact_guard, rankcache, kb_import
-from core import resume_design, resume_style, import_history, coach, appinfo, page_fit, answer_bullets
+from core import resume_design, resume_style, import_history, coach, appinfo, page_fit, answer_bullets, kb_questions
 from server import harness, resume_preview
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -247,6 +247,26 @@ def _draft_lines(d):
     return out
 
 
+REVISION_HEADER = 'X-Profile-Revision'
+# the one profile lock (core/profile.LOCK): a revision check and the save it guards, and every route that loads the
+# profile, changes it and saves it, hold it from load to save
+PROFILE_LOCK = profile_mod.LOCK
+
+
+class _Unlocked:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+def _writing(yes=True):
+    """The profile lock for a route that loads, changes and saves the profile; nothing for one that only reads (or
+    waits on a provider, which must not hold up other writes)."""
+    return PROFILE_LOCK if yes else _Unlocked()
+
+
 def _bullet_provider():
     """The provider that may tighten a bullet's wording, or None: with none set, or one set wrongly, the bullet is the
     answer's own words."""
@@ -371,10 +391,12 @@ class Handler(BaseHTTPRequestHandler):
 
     do_HEAD = do_DELETE = do_PATCH = _other
 
-    def _send(self, code, body, ctype='application/json', nonce=None, page=False):
+    def _send(self, code, body, ctype='application/json', nonce=None, page=False, headers=None):
         if not isinstance(body, bytes):
             body = json.dumps(body).encode()
         self.send_response(code)
+        for k, v in (headers or {}).items():
+            self.send_header(k, v)
         self.send_header('Content-Type', ctype + ('; charset=utf-8' if ctype.split('/')[0] == 'text' or 'json' in ctype or 'svg' in ctype else ''))
         self.send_header('Content-Length', str(len(body)))
         self.send_header('Cache-Control', 'no-store')
@@ -402,7 +424,9 @@ class Handler(BaseHTTPRequestHandler):
             if not profile_mod.exists():
                 return self._send(404, {'error': 'no profile yet'})
             try:
-                return self._send(200, profile_mod.load())
+                with PROFILE_LOCK:   # the revision of exactly the profile sent
+                    data, rev = profile_mod.load(), profile_mod.revision()
+                return self._send(200, data, headers={REVISION_HEADER: rev})
             except profile_mod.ProfileError as e:
                 return self._send(500, {'error': 'The saved profile file is not valid.', 'errors': e.errors})
         if path == '/api/review-lists':
@@ -494,6 +518,20 @@ class Handler(BaseHTTPRequestHandler):
             raw = self.rfile.read(n)
         except OSError:
             return self._send(408, {'error': 'The request body did not arrive in time.'})
+        with PROFILE_LOCK:
+            return self._put_profile(raw)
+
+    def _put_profile(self, raw):
+        # a stale copy: the screen loaded an older revision, so something saved since (an answer, a bullet) would be
+        # lost; refused, nothing written, and the screen reloads keeping the person's edits (web/profile.js)
+        sent = self.headers.get(REVISION_HEADER)
+        now = profile_mod.revision()
+        if sent is None:   # a caller that cannot say which copy it saves (an open tab on an older app.js): nothing written
+            return self._send(428, {'error': 'This page is out of date, so nothing was saved. Reload the page, then save again.',
+                                    'revision_required': True})
+        if sent != now:
+            return self._send(409, {'error': 'Your profile changed since this page loaded it, so nothing was saved.',
+                                    'stale': True, 'revision': now})
         text, ledger, bank = _split_ledger(raw.decode('utf-8', errors='replace'))
         data, errors = profile_mod.parse(text)
         changes = []
@@ -529,7 +567,7 @@ class Handler(BaseHTTPRequestHandler):
                         tailor_mod.save_draft(nd, dpid)
             except (tailor_mod.TailorError, OSError):
                 return self._send(500, {'error': 'The profile was saved, but a saved resume could not be updated to match your answers. Re-tailor it.'})
-        self._send(200, {'ok': True})
+        self._send(200, {'ok': True, 'revision': profile_mod.revision()})
 
     def _body(self, limit):
         try:
@@ -610,7 +648,9 @@ class Handler(BaseHTTPRequestHandler):
         m = re.match(r'^/api/interviews/([^/]+)(/delete)?$', path)
         if m:
             return self._interviews('delete' if m.group(2) else 'edit', urllib.parse.unquote(m.group(1)))
-        m = re.match(r'^/api/answers/([^/]+)/(bullet-draft|bullet)$', path)
+        if path == '/api/kb/questions':
+            return self._kb_questions()
+        m = re.match(r'^/api/answers/([^/]+)/(bullet-draft|bullet|project-draft|project)$', path)
         if m:
             return self._answer_bullets(m.group(2), urllib.parse.unquote(m.group(1)))
         m = re.match(r'^/api/answer-bullets/([^/]+)/undo$', path)
@@ -870,6 +910,10 @@ class Handler(BaseHTTPRequestHandler):
         return prof, asdict(sp)
 
     def _fit(self, pid, action):
+        with _writing(action not in ('view', 'draft')):
+            return self._fit_in(pid, action)
+
+    def _fit_in(self, pid, action):
         got = self._need_profile_posting(pid)
         if got is None:
             return
@@ -909,6 +953,10 @@ class Handler(BaseHTTPRequestHandler):
     # network. The draft is re-made locally: the answer is placed word for word and the page is re-fitted.
 
     def _common_gaps(self):
+        with PROFILE_LOCK:
+            return self._common_gaps_in()
+
+    def _common_gaps_in(self):
         prof = self._picks_profile()
         if prof is None:
             return
@@ -924,7 +972,10 @@ class Handler(BaseHTTPRequestHandler):
         wanted, state = set(ids), picks.list_state()
         jobs = [asdict(p) for p in postings.load_all() if p.id in wanted and state.get(p.id) != picks.SKIPPED]
         try:
-            return self._send(200, fitq.common(prof, jobs, body))
+            out = fitq.common(prof, jobs, body)
+            if isinstance(out, dict) and 'profile' in out:   # it saved the profile: the Profile copy's new revision
+                out['revision'] = profile_mod.revision()
+            return self._send(200, out)
         except fitq.QuestionError as e:
             return self._send(e.code, {'error': str(e)})
 
@@ -939,6 +990,10 @@ class Handler(BaseHTTPRequestHandler):
         view: What was added, the answers waiting and the notice. bullet-draft: the proposed wording (with a provider
         set it may be tightened, and falls back to the answer's own words if the fact guard fails). bullet: confirm.
         undo: take a confirmed bullet off; the answer stays."""
+        with _writing(action not in ('view', 'bullet-draft', 'project-draft')):
+            return self._answer_bullets_in(action, ident)
+
+    def _answer_bullets_in(self, action, ident):
         prof = self._picks_profile()
         if prof is None:
             return
@@ -951,13 +1006,49 @@ class Handler(BaseHTTPRequestHandler):
             if action == 'bullet':
                 bid, prof = answer_bullets.confirm(prof, ident, body.get('text'), body.get('entry_id') or '')
                 return self._send(200, dict(answer_bullets.view(prof), bullet_id=bid, answers=_answers_list(prof)))
+            if action == 'project-draft':   # "Make this a project": name, dates and one bullet, nothing saved
+                return self._send(200, answer_bullets.project_draft(prof, ident, _bullet_provider()))
+            if action == 'project':
+                bid, prof = answer_bullets.confirm_project(prof, ident, body.get('name'), body.get('start'),
+                                                           body.get('end'), body.get('text'))
+                return self._send(200, dict(answer_bullets.view(prof), bullet_id=bid, answers=_answers_list(prof)))
+            note = ''
             if action == 'undo':
-                prof = answer_bullets.undo(prof, ident)
-            self._send(200, dict(answer_bullets.view(prof), answers=_answers_list(prof)))
+                prof, note = answer_bullets.undo_note(prof, ident)
+            self._send(200, dict(answer_bullets.view(prof), answers=_answers_list(prof), note=note))
         except answer_bullets.BulletError as e:
             self._send(e.code, {'error': str(e)})
         except OSError:
             self._send(500, {'error': 'Could not save the change.'})
+
+    def _kb_questions(self):
+        """Build your knowledge base (core/kb_questions.py): questions from the person's own profile, outside any
+        posting, opened only from the Profile screen. A saved answer is evidence; the reply offers "Make this a
+        bullet" for a job or project, or "Make this a project" for something else."""
+        with PROFILE_LOCK:
+            return self._kb_questions_in()
+
+    def _kb_questions_in(self):
+        prof = self._picks_profile()
+        if prof is None:
+            return
+        body = self._json_body()
+        if not isinstance(body, dict):
+            return self._send(400, {'error': 'The request body must be a JSON object.'})
+        try:
+            if body.get('action', 'view') == 'view':
+                out, saved, new = kb_questions.view(prof), None, prof
+            else:
+                out, saved, new = kb_questions.act(prof, body)
+            out['places'] = answer_bullets.places(new)
+            if saved is not None:
+                out['saved'] = saved
+                out['make'] = 'bullet' if answer_bullets.target(new, saved) else 'project'
+            self._send(200, out)
+        except kb_questions.KbError as e:
+            self._send(e.code, {'error': str(e)})
+        except OSError:
+            self._send(500, {'error': 'Could not save your answer.'})
 
     def _design_measure(self, prof):
         opts = resume_design.design()
@@ -981,6 +1072,10 @@ class Handler(BaseHTTPRequestHandler):
         return tailor_mod.trim_to_pages(d, d.max_pages or 2, pages=self._design_measure(prof), profile=prof, template=tpl)
 
     def _questions(self, pid, action):
+        with _writing(action != 'view'):
+            return self._questions_in(pid, action)
+
+    def _questions_in(self, pid, action):
         got = self._need_profile_posting(pid)
         if got is None:
             return
@@ -1018,6 +1113,10 @@ class Handler(BaseHTTPRequestHandler):
             self._send(500, {'error': 'Could not save your answer.'})
 
     def _answer_change(self, aid, action):
+        with PROFILE_LOCK:
+            return self._answer_change_in(aid, action)
+
+    def _answer_change_in(self, aid, action):
         prof = self._picks_profile()
         if prof is None:
             return
@@ -1490,6 +1589,10 @@ class Handler(BaseHTTPRequestHandler):
         body = self._body(MAX_BODY)
         if body is None:
             return self._send(413, {'error': 'The request body is missing or too large.'})
+        with PROFILE_LOCK:
+            return self._confirm_in(body)
+
+    def _confirm_in(self, body):
         if profile_mod.exists():
             return self._send(409, {'error': 'A profile already exists. Edit it instead of starting onboarding again.'})
         text, ledger, bank = _split_ledger(body.decode('utf-8', errors='replace'))
@@ -1507,7 +1610,7 @@ class Handler(BaseHTTPRequestHandler):
         why = _commit_bank(bank)
         if why:
             return self._send(500, {'error': why})
-        self._send(200, {'ok': True})
+        self._send(200, {'ok': True, 'revision': profile_mod.revision()})   # the new profile's revision, for the Profile copy
 
     def log_message(self, *a):
         pass

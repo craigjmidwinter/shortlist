@@ -120,7 +120,16 @@ class ApiTest(unittest.TestCase):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def call(self, method, body=None):
-        req = urllib.request.Request(self.base, data=body, method=method, headers={'Content-Type': 'application/json', 'X-Jobkit-Token': app.TOKEN})
+        headers = {'Content-Type': 'application/json', 'X-Jobkit-Token': app.TOKEN}
+        if method == 'PUT':   # like the Profile screen: the revision of the profile it loaded ('' when there is none)
+            got = urllib.request.Request(self.base, method='GET', headers={'X-Jobkit-Token': app.TOKEN})
+            try:
+                with urllib.request.urlopen(got) as r:
+                    headers['X-Profile-Revision'] = r.headers.get('X-Profile-Revision') or ''
+            except urllib.error.HTTPError as e:
+                e.close()
+                headers['X-Profile-Revision'] = ''
+        req = urllib.request.Request(self.base, data=body, method=method, headers=headers)
         try:
             r = urllib.request.urlopen(req)
             return r.status, json.loads(r.read())

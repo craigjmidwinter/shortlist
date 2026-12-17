@@ -49,12 +49,23 @@ def _esc(s):
     return html.escape(' '.join(str(s or '').split()), quote=True)
 
 
+def _one_date(v):
+    m = re.fullmatch(r'(\d{4})-(\d{2})', v or '')
+    if m and 1 <= int(m.group(2)) <= 12:
+        return '%s %s' % (MONTHS[int(m.group(2)) - 1], m.group(1))
+    return v or ''
+
+
+def _project_when(pr):
+    """A project's dates, when it has any: one date alone, or a range (a project made from an answer has them)."""
+    s, e = pr.get('start') or '', pr.get('end') or ''
+    if not s:
+        return ''
+    return _one_date(s) if not e or e == s else _when(s, e)
+
+
 def _when(start, end):
-    def one(v):
-        m = re.fullmatch(r'(\d{4})-(\d{2})', v or '')
-        if m and 1 <= int(m.group(2)) <= 12:
-            return '%s %s' % (MONTHS[int(m.group(2)) - 1], m.group(1))
-        return v or ''
+    one = _one_date
     s, e = one(start), one(end)
     if not s and not e:
         return ''
@@ -358,7 +369,7 @@ def classic_blocks(profile, order=None):
         elif key == 'projects' and p['projects']:
             out = [{'kind': 'heading', 'text': 'Projects'}]
             for pr in p['projects']:
-                out.append({'kind': 'org', 'text': _bar([(pr.get('name') or '').strip(), (pr.get('url') or '').strip()]), 'id': pr.get('id') or '', 'entry': True})
+                out.append({'kind': 'org', 'text': _bar([(pr.get('name') or '').strip(), _project_when(pr), (pr.get('url') or '').strip()]), 'id': pr.get('id') or '', 'entry': True})
                 out += [{'kind': 'bullet', 'text': b['text'].strip(), 'id': b.get('id') or ''} for b in pr['bullets']]
         elif key == 'skills':
             skills = [s for s in p.get('skills') or [] if _has_text(s.get('name'))]

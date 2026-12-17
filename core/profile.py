@@ -3,10 +3,12 @@
 Standard library only. See docs/PROFILE-SCHEMA.md for the field list.
 validate() never raises on bad input; it returns a list of plain-English errors.
 """
+import hashlib
 import json
 import os
 import re
 import tempfile
+import threading
 
 from . import paths
 
@@ -283,7 +285,7 @@ def validate(data):
         # posting requirement it answers, who wrote it ("you") and the day it was added
         _items(data['answers'], ve, 'answers', ('question', 'text'), texts=('question', 'text'),
                optional=('role', 'requirement', 'source', 'added', 'import_key', 'posting_id', 'posting_label', 'state',
-                         'project'))
+                         'project', 'gap'))
         # a `role` that is no longer in the profile (the job was deleted) is not an error: tailoring ignores it, so
         # the answer stays in the knowledge base and off the resume until it is tied to a job again
     for k in ('headlines', 'competencies'):
@@ -294,8 +296,11 @@ def validate(data):
     if 'projects' in data and ve.lst(data['projects'], 'projects'):
         for i, it in enumerate(data['projects']):
             p = 'projects[%d]' % i
-            if not ve.obj(it, p, required=('id', 'name', 'url', 'bullets')):
+            if not ve.obj(it, p, required=('id', 'name', 'url', 'bullets'), optional=('start', 'end', 'answer')):
                 continue
+            for k in ('start', 'end', 'answer'):   # dates, and the answer a project was made from (core/answer_bullets.py)
+                if k in it:
+                    ve.text(it[k], '%s.%s' % (p, k))
             ve.ident(it, p)
             if 'name' in it:
                 ve.text(it['name'], p + '.name', allow_empty=False)
@@ -410,6 +415,21 @@ def exists():
     return profile_path().is_file()
 
 
+# One lock for every write of the profile. The server is threaded: each load-modify-save (an answer, a bullet, a
+# project, an undo, a Profile save and its revision check, an import) holds it from its load to its save, so no write
+# lands between another's load and save and none is lost. Reentrant: save() takes it too, inside a held one.
+LOCK = threading.RLock()
+
+
+def revision():
+    """The saved profile's revision: a hash of the file as stored ('' when there is none). The Profile screen sends
+    back the revision it loaded, and a save from an older copy is refused (server/app.py, PUT /api/profile)."""
+    try:
+        return hashlib.sha256(profile_path().read_bytes()).hexdigest()[:16]
+    except OSError:
+        return ''
+
+
 def load():
     """Read and validate the saved profile. Raises ProfileError if the file is bad."""
     try:
@@ -428,15 +448,16 @@ def save(data):
     if errors:
         raise ProfileError(errors)
     path = profile_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix='.profile-', suffix='.tmp')
-    try:
-        with os.fdopen(fd, 'w', encoding='utf-8', newline='\n') as f:
-            f.write(dumps(data))
-        os.replace(tmp, path)
-    finally:
-        if os.path.exists(tmp):
-            os.unlink(tmp)
+    with LOCK:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix='.profile-', suffix='.tmp')
+        try:
+            with os.fdopen(fd, 'w', encoding='utf-8', newline='\n') as f:
+                f.write(dumps(data))
+            os.replace(tmp, path)
+        finally:
+            if os.path.exists(tmp):
+                os.unlink(tmp)
     return path
 
 

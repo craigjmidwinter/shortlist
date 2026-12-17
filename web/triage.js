@@ -689,6 +689,7 @@
             }
             if (result.profile) {
               state.profile = result.profile;
+              state.profileRev = result.revision;   // the saved profile's revision, for a Profile save
               JK.paintShell();
               JK.loadList();
               note.textContent = result.improved.length ? 'Fit improved for ' + result.improved.map(x =>

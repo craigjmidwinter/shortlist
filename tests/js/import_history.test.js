@@ -23,6 +23,8 @@ const JK = {
   async api(method, url, body) {
     // the profile screen's "What was added" list (core/answer_bullets.py): not part of this flow, so not counted
     if (url === '/api/answer-bullets') return { ok: true, body: { added: [], waiting: [], notice: '', places: [] } };
+    // and its "Build your knowledge base" panel (core/kb_questions.py), closed until opened
+    if (url === '/api/kb/questions') return { ok: true, body: { open: false, question: null, declined: [], places: [] } };
     calls.push({ method, url, body });
     return { ok: true, body: { token: 'preview', over_cap, counts: { new: 13 }, groups: {}, statuses: {}, details: ['Line 20', 'Fit over cap', 'Standing over cap'], backup: 'backup' } };
   }

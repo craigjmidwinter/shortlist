@@ -42,7 +42,11 @@ def serve():
 
 def call(srv, path, method='GET', body=None):
     data = None if body is None else json.dumps(body).encode()
-    req = urllib.request.Request('http://127.0.0.1:%d%s' % (srv.server_address[1], path), method=method, data=data if data is not None else (b'' if method == 'POST' else None), headers={'Content-Type': 'application/json', 'X-Jobkit-Token': app.TOKEN})
+    headers = {'Content-Type': 'application/json', 'X-Jobkit-Token': app.TOKEN}
+    if method == 'PUT' and path == '/api/profile':   # like the Profile screen: the revision of the profile it loaded
+        st, _b, h = call(srv, '/api/profile')
+        headers['X-Profile-Revision'] = (h.get('X-Profile-Revision') if st == 200 else '') or ''
+    req = urllib.request.Request('http://127.0.0.1:%d%s' % (srv.server_address[1], path), method=method, data=data if data is not None else (b'' if method == 'POST' else None), headers=headers)
     try:
         with urllib.request.urlopen(req) as r:
             raw = r.read()

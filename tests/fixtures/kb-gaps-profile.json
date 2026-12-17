@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "contact": {
+    "name": "Robin Example",
+    "email": "robin@example.com",
+    "phone": "+1 555 0100",
+    "location": "Springfield, Canada",
+    "links": [
+      "example.com/in/robin"
+    ]
+  },
+  "summary": "Engineer who builds reliable services and the tools around them.",
+  "roles": [
+    {
+      "id": "role-1",
+      "company": "Example Corp",
+      "title": "Senior Engineer",
+      "location": "Springfield",
+      "start": "2021-03",
+      "end": "",
+      "bullets": [
+        {
+          "id": "role-1-b1",
+          "text": "Cut checkout errors by 30 percent across 4 services written in Python.",
+          "flagship": true
+        },
+        {
+          "id": "role-1-b2",
+          "text": "Wrote Terraform modules for the staging stack.",
+          "flagship": false
+        },
+        {
+          "id": "role-1-b3",
+          "text": "Led a team of 5 engineers through a SQL migration of 2 TB.",
+          "flagship": false
+        }
+      ]
+    },
+    {
+      "id": "role-2",
+      "company": "Sample Labs",
+      "title": "Engineer",
+      "location": "Springfield",
+      "start": "2017-01",
+      "end": "2021-02",
+      "bullets": [
+        {
+          "id": "role-2-b1",
+          "text": "Maintained the internal wiki for the platform group.",
+          "flagship": false
+        },
+        {
+          "id": "role-2-b2",
+          "text": "Answered support tickets for the reporting tool.",
+          "flagship": false
+        }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "id": "skill-python",
+      "name": "Python",
+      "category": "Languages"
+    },
+    {
+      "id": "skill-terraform",
+      "name": "Terraform",
+      "category": "Tools"
+    },
+    {
+      "id": "skill-sql",
+      "name": "SQL",
+      "category": "Languages"
+    }
+  ],
+  "education": [
+    {
+      "id": "edu-1",
+      "school": "Springfield University",
+      "degree": "BSc Computer Science",
+      "start": "2005-09",
+      "end": "2009-05"
+    }
+  ],
+  "stories": [],
+  "answers": [],
+  "headlines": [
+    {
+      "id": "head-1",
+      "text": "Senior engineer"
+    }
+  ],
+  "competencies": [],
+  "projects": [
+    {
+      "id": "proj-1",
+      "name": "Queue Viewer",
+      "url": "",
+      "bullets": [
+        {
+          "id": "proj-1-b1",
+          "text": "A queue lag viewer used by 12 teams."
+        }
+      ]
+    }
+  ],
+  "preferences": {
+    "home_location": {
+      "city": "Springfield",
+      "region": "",
+      "country": "",
+      "city_pattern": "springfield"
+    },
+    "locations": [
+      "Springfield",
+      "Remote"
+    ],
+    "seniority_floor": "senior",
+    "comp_floor": 100000,
+    "comp_currency": "USD",
+    "role_family": "software engineering",
+    "languages": [
+      "Python",
+      "SQL"
+    ],
+    "branch_ranks": {
+      "backend": 1,
+      "platform": 2
+    },
+    "branch_weights": {
+      "backend": 1.0,
+      "platform": 0.8
+    },
+    "skip_lists": {
+      "companies": [
+        "Sample Skip Co"
+      ],
+      "titles": [
+        "intern"
+      ],
+      "keywords": [
+        "unpaid"
+      ]
+    },
+    "scoring_axes": [
+      {
+        "id": "axis-skills",
+        "label": "Skills match",
+        "weight": 3
+      },
+      {
+        "id": "axis-location",
+        "label": "Location",
+        "weight": 1
+      }
+    ]
+  }
+}

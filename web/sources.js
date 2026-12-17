@@ -63,7 +63,7 @@
           const saved = await api('POST', '/api/import-history/apply', { files, token: r.body.token });
           if (saved.ok) {
             const profile = await api('GET', '/api/profile');
-            if (profile.ok) state.profile = profile.body;
+            if (profile.ok) { state.profile = profile.body; state.profileRev = profile.revision; }
             state.list.loaded = false;
             JK.loadPostings(true);
             output.textContent = (saved.body.note || 'Imported ' + saved.body.counts.new + ' new. Backup saved in ' + saved.body.backup) +

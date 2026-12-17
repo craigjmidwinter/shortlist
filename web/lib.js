@@ -529,6 +529,65 @@
     return out;
   }
 
+  /** Keep the person's unsaved Profile edits on top of a profile that changed on the server since the screen loaded
+      it (an answer or a bullet saved from another panel). base: the copy the screen loaded; mine: the screen's copy
+      with the edits; theirs: the profile as saved now. Item lists merge by id (role and project lines too): an item
+      the person added is added, one they changed takes their change, one they deleted stays deleted, and anything
+      the server added or changed that the person did not touch is kept. Returns {profile, conflicts}: conflicts
+      names each place both sides changed differently, and then the profile must not be used. */
+  const MERGE_LISTS = ['roles', 'skills', 'education', 'stories', 'answers', 'headlines', 'competencies', 'projects'];
+  function mergeEdits(base, mine, theirs) {
+    base = base || {}; mine = mine || {}; theirs = theirs || {};
+    const conflicts = [];
+    const out = clone(theirs);
+    function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+    function scalar(b, m, t, dst, k, where) {
+      if (same(b[k], m[k])) return;   // not edited here: the saved value stands
+      if (!same(b[k], t[k]) && !same(m[k], t[k])) { conflicts.push(where + k); return; }
+      if (m[k] === undefined) delete dst[k]; else dst[k] = clone(m[k]);
+    }
+    function list(b, m, t, where, nested) {
+      const id = function (x) { return x && x.id; };
+      const bi = {}, mi = {}, ti = {};
+      b.forEach(function (x) { bi[id(x)] = x; }); m.forEach(function (x) { mi[id(x)] = x; }); t.forEach(function (x) { ti[id(x)] = x; });
+      let res = t.map(clone);
+      b.forEach(function (x) {   // deleted here
+        if (mi[id(x)]) return;
+        if (!ti[id(x)]) return;
+        if (same(ti[id(x)], x)) res = res.filter(function (y) { return id(y) !== id(x); });
+        else conflicts.push(where + id(x));
+      });
+      m.forEach(function (x) {
+        const k = id(x), was = bi[k], now = ti[k];
+        if (!was) {   // added here
+          if (!now) res.push(clone(x));
+          else if (!same(now, x)) conflicts.push(where + k);
+          return;
+        }
+        if (same(was, x) || same(now, x)) return;
+        if (!now) { conflicts.push(where + k); return; }
+        const at = res.findIndex(function (y) { return id(y) === k; });
+        if (same(was, now)) { res[at] = clone(x); return; }
+        if (!nested) { conflicts.push(where + k); return; }
+        const merged = clone(now);
+        Object.keys(Object.assign({}, was, x)).forEach(function (f) {
+          if (f !== 'bullets') scalar(was, x, now, merged, f, where + k + '.');
+        });
+        merged.bullets = list(was.bullets || [], x.bullets || [], now.bullets || [], where + k + '.bullets.', false);
+        res[at] = merged;
+      });
+      return res;
+    }
+    Object.keys(Object.assign({}, base, mine)).forEach(function (k) {
+      if (MERGE_LISTS.indexOf(k) < 0) scalar(base, mine, theirs, out, k, '');
+    });
+    MERGE_LISTS.forEach(function (k) {
+      if (!(k in base) && !(k in mine) && !(k in theirs)) return;
+      out[k] = list(base[k] || [], mine[k] || [], theirs[k] || [], k + '.', k === 'roles' || k === 'projects');
+    });
+    return { profile: out, conflicts: conflicts };
+  }
+
   /** The hash router's reading of a location hash: '#/name/arg' -> {name, arg}; no name is the New screen. */
   function parseHash(h) {
     const parts = String(h || '').replace(/^#\/?/, '').split('/');
@@ -541,7 +600,7 @@
     return list(unplaced).filter(u => u.section !== 'Bullet bank');
   }
 
-  return { parseHash: parseHash, reviewLines: reviewLines, webLink: webLink, familyLabel: familyLabel, placeBullet: placeBullet, MODES: MODES, MODE_LABEL: MODE_LABEL, clone: clone, splitList: splitList, parseTime: parseTime, ageDays: ageDays,
+  return { mergeEdits: mergeEdits, parseHash: parseHash, reviewLines: reviewLines, webLink: webLink, familyLabel: familyLabel, placeBullet: placeBullet, MODES: MODES, MODE_LABEL: MODE_LABEL, clone: clone, splitList: splitList, parseTime: parseTime, ageDays: ageDays,
            ageLabel: ageLabel, agoLabel: agoLabel, defaultFilters: defaultFilters, cleanFilters: cleanFilters, salaryOf: salaryOf,
            applyFilters: applyFilters, activeCount: activeCount, facetCounts: facetCounts, splitNew: splitNew, sortRows: sortRows,
            money: money, runAction: runAction, readSources: readSources, parseBoardList: parseBoardList, allIds: allIds, newId: newId,
