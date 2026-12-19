@@ -150,19 +150,34 @@ class AgainstTheRealApp(unittest.TestCase):
 
 
 class FakeDocker:
-    """subprocess.run for git and docker: records each command; `git clone` makes the target folder."""
+    """subprocess.run for git and docker: records each command and the environment it got; `git clone` makes the
+    target folder. down_rc: what `compose down -v` returns. left: {'volume': ['_jobkit-data']}, names (after the
+    project name) the container, volume and network lists still show after the teardown."""
 
-    def __init__(self, up_fails=False, logs=b'app-1  serving on 0.0.0.0:8787'):
-        self.cmds, self.up_fails, self.logs = [], up_fails, logs
+    def __init__(self, up_fails=False, logs=b'app-1  serving on 0.0.0.0:8787', down_rc=0, left=None, list_rc=0):
+        self.cmds, self.envs, self.up_fails, self.logs = [], [], up_fails, logs
+        self.down_rc, self.left, self.list_rc, self.proj = down_rc, left or {}, list_rc, None
 
     def __call__(self, argv, cwd=None, env=None, check=False, timeout=None, capture_output=False):
         self.cmds.append(list(argv))
+        self.envs.append(env)
         if argv[:2] == ['git', 'clone']:
             os.makedirs(argv[-1])
-        elif argv[:2] == ['docker', 'compose'] and 'up' in argv and self.up_fails:
-            raise subprocess.CalledProcessError(1, argv)
+        elif argv[:2] == ['docker', 'compose']:
+            self.proj = argv[argv.index('-p') + 1] if '-p' in argv else self.proj
+            if 'up' in argv and self.up_fails:
+                raise subprocess.CalledProcessError(1, argv)
+            if 'down' in argv:
+                return subprocess.CompletedProcess(argv, self.down_rc, b'', b'Error: no such network' if self.down_rc else b'')
+        elif argv[:2] in (['docker', 'ps'], ['docker', 'volume'], ['docker', 'network']):
+            kind = {'ps': 'container'}.get(argv[1], argv[1])
+            names = ['otherproject_app_1', 'otherproject_default', 'bridge'] + [self.proj + n for n in self.left.get(kind, [])]
+            return subprocess.CompletedProcess(argv, self.list_rc, '\n'.join(names).encode(), b'')
         out = self.logs if 'logs' in argv else b'NAME  STATUS\napp-1  running'
         return subprocess.CompletedProcess(argv, 0, out, b'')
+
+    def compose_calls(self):
+        return [(c, e) for c, e in zip(self.cmds, self.envs) if c[:2] == ['docker', 'compose']]
 
 
 ALL_EXPORTED = (dict.fromkeys(cc.EXPORT_CHECKS, True), '')
@@ -260,6 +275,65 @@ class Run(unittest.TestCase):
         cc.diagnostics('p', '.', lambda *a, **k: subprocess.CompletedProcess(a, 0, TOKEN.encode(), b''), said.append, TOKEN)
         self.assertNotIn(TOKEN, '\n'.join(said))
         self.assertEqual(cc.redact('x', ''), 'x')
+
+    def test_every_compose_call_gets_the_run_token_in_one_environment(self):
+        """up, exec, ps, logs and down all get SHORTLIST_TOKEN: docker-compose.yml will not load without a token, so
+        a call without it fails before it does anything. The export itself is not stubbed, so its exec is real."""
+        for app, verbs in ((FakeApp(), {'up', 'exec', 'down'}), (FakeApp(refuse_bare=False), {'up', 'ps', 'logs', 'down'})):
+            docker, out = FakeDocker(), io.StringIO()
+            real = cc.wait_and_probe
+            with self.subTest(verbs=sorted(verbs)), mock.patch.object(cc, 'daemon_up', return_value=True), \
+                    mock.patch.object(cc.subprocess, 'run', docker), \
+                    mock.patch.object(cc.secrets, 'token_urlsafe', return_value=TOKEN), \
+                    mock.patch.object(cc, 'wait_and_probe', lambda base, token: real(base, token, app, 3, lambda s: None)), \
+                    mock.patch.object(cc, 'export_probe', return_value=(True, 'dev-1/Robin Example Resume.pdf', '')), \
+                    mock.patch.object(cc, 'reads_back', return_value=True), \
+                    contextlib.redirect_stdout(out):
+                cc.run(ROOT)
+                calls = docker.compose_calls()
+                seen = {v for c, _ in calls for v in ('up', 'exec', 'ps', 'logs', 'down') if v in c}
+                self.assertEqual(seen, verbs, out.getvalue())
+                for c, env in calls:
+                    self.assertIsNotNone(env, 'no environment passed to: %s' % ' '.join(c))
+                    self.assertEqual(env.get('SHORTLIST_TOKEN'), TOKEN, ' '.join(c))
+                self.assertEqual(len({tuple(sorted(e.items())) for _, e in calls}), 1, 'one environment for every call')
+                self.assertNotIn(TOKEN, out.getvalue())
+
+    def test_a_failed_down_fails_the_run_and_says_why(self):
+        report = {}
+        rc, out, cmds = self.route(FakeApp(), FakeDocker(down_rc=125), report=report)
+        self.assertEqual(rc, 1)
+        self.assertIn('G5 FAIL: docker compose down -v failed (rc 125): Error: no such network', out)
+        self.assertEqual(report['failed'], ['teardown'])
+        rc, out, cmds = self.route(FakeApp(refuse_bare=False), FakeDocker(down_rc=1))   # both failures are named
+        self.assertIn('NOT a request with no token is refused (401); docker compose down -v failed (rc 1)', out)
+
+    def test_anything_left_for_the_project_fails_the_run_and_others_are_ignored(self):
+        report = {}
+        left = {'container': ['_app_1'], 'volume': ['_jobkit-data'], 'network': ['_default']}
+        rc, out, cmds = self.route(FakeApp(), FakeDocker(left=left), report=report)
+        self.assertEqual(rc, 1)
+        proj = next(c[3] for c in cmds if c[:3] == ['docker', 'compose', '-p'])
+        self.assertIn('left behind after down -v: container %s_app_1, volume %s_jobkit-data, network %s_default'
+                      % (proj, proj, proj), out)
+        self.assertNotIn('otherproject', out)
+        self.assertEqual(report['failed'], ['teardown'])
+        rc, out, cmds = self.route(FakeApp(), FakeDocker(list_rc=1))
+        self.assertEqual(rc, 1)
+        self.assertIn('container list could not be read (rc 1)', out)
+
+    def test_the_leftover_lists_run_after_the_teardown_and_a_clean_one_passes(self):
+        rc, out, cmds = self.route(FakeApp())
+        self.assertEqual(rc, 0, out)
+        down = next(i for i, c in enumerate(cmds) if c[:2] == ['docker', 'compose'] and 'down' in c)
+        lists = [c[:2] for c in cmds[down + 1:]]
+        self.assertEqual(lists, [['docker', 'ps'], ['docker', 'volume'], ['docker', 'network']])
+
+    def test_the_control_does_not_fire_when_the_teardown_fails(self):
+        report = {}
+        bad = (dict.fromkeys(cc.EXPORT_CHECKS, False), 'no browser')
+        self.route(FakeApp(), FakeDocker(down_rc=1), exported=bad, report=report)
+        self.assertFalse(set(report['failed']) <= set(cc.EXPORT_CHECKS))
 
     def test_no_daemon_is_unproven_and_no_quickstart_line_fails(self):
         out = io.StringIO()

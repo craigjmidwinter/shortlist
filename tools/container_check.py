@@ -5,7 +5,9 @@
                                 then (EXPORT_CHECKS) an invented profile and posting go in through the API, the resume
                                 is exported as a PDF of 1 or 2 pages, and pdftotext inside the container reads the
                                 name and a bullet back from the file. On any failure it prints `docker compose ps` and
-                                `docker compose logs`.
+                                `docker compose logs`. Every compose call gets the same environment, with the run's
+                                token in it. Afterwards `docker compose down -v` must succeed and leave no container,
+                                volume or network named for the project, or the run FAILs.
   container_check.py --control  two runs that must each FAIL: the container quickstart line dropped from a scratch
                                 README; and the route as written with CHROME_BIN pointed at a missing path (a compose
                                 override in the clone), where only the export checks may fail
@@ -143,20 +145,20 @@ def reads_back(text, profile):
     return bool(name) and name in flat and bullet in flat
 
 
-def container_text(proj, cwd, rel, runner=None):
+def container_text(proj, cwd, rel, runner=None, env=None):
     """pdftotext, run inside the app container on the exported file: the image's own reader, not the host's."""
     runner = runner or subprocess.run
     r = runner(['docker', 'compose', '-p', proj, 'exec', '-T', 'app', 'pdftotext', '-layout',
-                DATA_IN_CONTAINER + '/out/' + rel, '-'], cwd=cwd, capture_output=True, timeout=120)
+                DATA_IN_CONTAINER + '/out/' + rel, '-'], cwd=cwd, env=env, capture_output=True, timeout=120)
     out = r.stdout or b''
     return out.decode('utf-8', 'replace') if isinstance(out, bytes) else str(out)
 
 
-def export_checks(base, token, proj, cwd, opener=None, runner=None):
-    """({name: bool} for EXPORT_CHECKS, why the export failed or '')."""
+def export_checks(base, token, proj, cwd, opener=None, runner=None, env=None):
+    """({name: bool} for EXPORT_CHECKS, why the export failed or ''). env: the run's compose environment."""
     profile = json.loads(FIXTURE.read_text('utf-8'))
     ok, rel, why = export_probe(base, token, profile, opener)
-    read = bool(ok and rel and reads_back(container_text(proj, cwd, rel, runner), profile))
+    read = bool(ok and rel and reads_back(container_text(proj, cwd, rel, runner, env), profile))
     return dict(zip(EXPORT_CHECKS, (ok, read))), why
 
 
@@ -168,14 +170,14 @@ def redact(text, token):
     return text.replace(token, MASK) if token else text
 
 
-def diagnostics(proj, cwd, runner=None, say=print, token=''):
+def diagnostics(proj, cwd, runner=None, say=print, token='', env=None):
     """Print `docker compose ps` and `docker compose logs` for the project, so a failure in CI shows why; the run's
-    token never reaches the output."""
+    token never reaches the output. env: the run's compose environment (the compose file needs the token to load)."""
     runner = runner or subprocess.run
     for args in (['ps', '-a'], ['logs', '--no-color', '--tail', '200']):
         say('--- docker compose %s' % ' '.join(args))
         try:
-            r = runner(['docker', 'compose', '-p', proj] + args, cwd=cwd, capture_output=True, timeout=120)
+            r = runner(['docker', 'compose', '-p', proj] + args, cwd=cwd, env=env, capture_output=True, timeout=120)
             out = (r.stdout or b'') + (r.stderr or b'')
             say(redact(out.decode('utf-8', 'replace').rstrip() if isinstance(out, bytes) else str(out).rstrip(), token))
         except (OSError, subprocess.SubprocessError) as e:
@@ -193,6 +195,43 @@ def wait_and_probe(base, token, opener=None, tries=60, sleep=time.sleep):
 
 
 OVERRIDE = 'docker-compose.override.yml'
+# What a run may leave behind, listed by name: compose names each container, volume and network after the project.
+LEFTOVER_LISTS = (('container', ['docker', 'ps', '-a', '--format', '{{.Names}}']),
+                  ('volume', ['docker', 'volume', 'ls', '--format', '{{.Name}}']),
+                  ('network', ['docker', 'network', 'ls', '--format', '{{.Name}}']))
+
+
+def leftovers(proj, env=None, runner=None):
+    """['container x', 'volume y', ...] still there for the project, or a line saying a list could not be read."""
+    runner = runner or subprocess.run
+    left = []
+    for kind, argv in LEFTOVER_LISTS:
+        try:
+            r = runner(argv, env=env, capture_output=True, timeout=60)
+        except (OSError, subprocess.SubprocessError) as e:
+            left.append('%s list could not be read (%s)' % (kind, str(e)[:100]))
+            continue
+        if r.returncode != 0:
+            left.append('%s list could not be read (rc %d)' % (kind, r.returncode))
+            continue
+        out = r.stdout.decode('utf-8', 'replace') if isinstance(r.stdout, bytes) else str(r.stdout or '')
+        left += ['%s %s' % (kind, n) for n in out.split() if n == proj or n.startswith((proj + '_', proj + '-'))]
+    return left
+
+
+def teardown(proj, cwd, env, runner=None):
+    """`docker compose down -v` with the run's environment, then the leftover check: '' when nothing is left, else
+    why the teardown failed."""
+    runner = runner or subprocess.run
+    try:
+        r = runner(['docker', 'compose', '-p', proj, 'down', '-v'], cwd=cwd, env=env, capture_output=True, timeout=300)
+        if r.returncode != 0:
+            err = r.stderr.decode('utf-8', 'replace') if isinstance(r.stderr, bytes) else str(r.stderr or '')
+            return 'docker compose down -v failed (rc %d): %s' % (r.returncode, ' '.join(err.split())[:200])
+    except (OSError, subprocess.SubprocessError) as e:
+        return 'docker compose down -v failed: %s' % str(e)[:200]
+    left = leftovers(proj, env, runner)
+    return ('left behind after down -v: ' + ', '.join(left)) if left else ''
 
 
 def run(root, require_daemon=True, override=None, report=None):
@@ -208,13 +247,15 @@ def run(root, require_daemon=True, override=None, report=None):
     tmp = tempfile.mkdtemp(prefix='ctrcheck-')
     proj = 'jobkitcheck%d' % int(time.time())
     port = free_port()
-    why, token = '', ''
+    why = ''
+    # One environment, built once, for every compose call (up, exec, ps, logs, down): the compose file needs the
+    # token to load at all, so a call without it fails before it does anything.
+    token = secrets.token_urlsafe(32)
+    env = dict(os.environ, SHORTLIST_PUBLISH_PORT=str(port), COMPOSE_PROJECT_NAME=proj, SHORTLIST_TOKEN=token)
     try:
         subprocess.run(['git', 'clone', '-q', str(root), tmp + '/c'], check=True)
         if override:
             Path(tmp, 'c', OVERRIDE).write_text(override, 'utf-8')
-        token = secrets.token_urlsafe(32)
-        env = dict(os.environ, SHORTLIST_PUBLISH_PORT=str(port), COMPOSE_PROJECT_NAME=proj, SHORTLIST_TOKEN=token)
         cmd = cmds[0].split() + ['-d'] if '-d' not in cmds[0].split() else cmds[0].split()
         subprocess.run(cmd, cwd=tmp + '/c', env=env, check=True, timeout=900)
         base = 'http://127.0.0.1:%d' % port
@@ -228,7 +269,7 @@ def run(root, require_daemon=True, override=None, report=None):
             if report is not None:
                 report['failed'] = failed(checks)
         else:
-            got, detail = export_checks(base, token, proj, tmp + '/c')
+            got, detail = export_checks(base, token, proj, tmp + '/c', env=env)
             bad = failed(got, EXPORT_CHECKS)
             if report is not None:
                 report['failed'] = bad
@@ -239,9 +280,13 @@ def run(root, require_daemon=True, override=None, report=None):
     finally:
         where = tmp + '/c' if os.path.isdir(tmp + '/c') else tmp
         if why:   # every failure once the container route started: show what compose ran and what the app said
-            diagnostics(proj, where, token=token)
-        subprocess.run(['docker', 'compose', '-p', proj, 'down', '-v'], cwd=where, capture_output=True, timeout=300)
+            diagnostics(proj, where, token=token, env=env)
+        left = teardown(proj, where, env)
         shutil.rmtree(tmp, ignore_errors=True)
+    if left:   # a teardown that failed or left something behind fails the run, whatever the checks said
+        why = (why + '; ' if why else '') + left
+        if report is not None:
+            report['failed'] = list(report.get('failed') or []) + ['teardown']
     if why:
         print('G5 FAIL: ' + redact(why, token))
         return 1
