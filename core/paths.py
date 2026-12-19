@@ -14,6 +14,16 @@ APP = 'shortlist'
 LEGACY_APP = 'job-search-kit'
 
 
+def restrict(fd):
+    """Make an open file readable and writable by its owner only (0600) where the platform can: os.fchmod exists on
+    POSIX, and on Windows only from Python 3.13. Where it is missing it is skipped: Windows ignores POSIX mode bits
+    anyway (os.chmod there only sets or clears read-only), so the user profile's access control is the boundary.
+    The one place a saved file's mode is set by descriptor; nothing else calls os.fchmod."""
+    fchmod = getattr(os, 'fchmod', None)
+    if fchmod is not None:
+        fchmod(fd, 0o600)
+
+
 def _user_base():
     """The per-user parent folder: %LOCALAPPDATA% on Windows, ~/Library/Application Support on macOS, else
     $XDG_DATA_HOME (~/.local/share)."""

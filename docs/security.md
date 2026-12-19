@@ -5,6 +5,7 @@
 - The Docker image alone binds `127.0.0.1`; `docker-compose.yml` binds `0.0.0.0` inside the container, so use `docker compose up` (it publishes on `127.0.0.1` only). To reach the app under another name or published port, set `SHORTLIST_ALLOWED_HOSTS` to a comma-separated list of extra Host values, for example `SHORTLIST_ALLOWED_HOSTS=myhost.example.com,localhost:9000`. An entry without a port uses the server port.
 - A provider command runs as a program on your machine with your environment, minus variables that look like keys, tokens, secrets or passwords. It can only be set from this page, on this machine (or by editing `provider.json`). Only set a command you trust. Programs outside the built-in list can only be allowed with `SHORTLIST_EXTRA_PROGRAMS` in the shell that starts the app, never over HTTP. Never add an interpreter (perl, ruby, python, node) as a provider program: flags such as `perl -x` run code found in the prompt, and the prompt carries posting text written by strangers.
 - Responses carry `X-Content-Type-Options`, `X-Frame-Options: DENY`, a same-origin-only `Content-Security-Policy` and `Referrer-Policy: no-referrer`. Idle connections are closed after 30 s.
+- Where the app makes a saved file private to your user (mode 0600) or a folder (0700), that applies on Linux and macOS. Windows ignores those mode bits; there the boundary is your user profile's access control, which covers the default data folder under `%LOCALAPPDATA%`.
 
 ## Local API token and network binding
 

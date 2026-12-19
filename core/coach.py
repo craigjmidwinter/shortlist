@@ -629,7 +629,7 @@ def _write(rec):
     d = _dir()
     fd, tmp = tempfile.mkstemp(dir=str(d), prefix='.ps-', suffix='.tmp')
     try:
-        os.fchmod(fd, 0o600)
+        paths.restrict(fd)
         with os.fdopen(fd, 'w', encoding='utf-8', newline='\n') as fh:
             json.dump(rec, fh, ensure_ascii=False, indent=1, sort_keys=True)
             fh.write('\n')

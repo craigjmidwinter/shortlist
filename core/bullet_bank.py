@@ -70,7 +70,7 @@ def _write(path, obj):
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix='.bank-')
     try:
         with os.fdopen(fd, 'w', encoding='utf-8') as f:
-            os.fchmod(f.fileno(), 0o600)
+            paths.restrict(f.fileno())
             json.dump(obj, f, ensure_ascii=False)
         os.replace(tmp, path)
     finally:

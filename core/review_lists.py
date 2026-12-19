@@ -76,7 +76,7 @@ def _save(data):
     fd, tmp = tempfile.mkstemp(dir=p.parent, prefix='.review-')
     try:
         with os.fdopen(fd, 'w', encoding='utf-8') as f:
-            os.fchmod(f.fileno(), 0o600)
+            paths.restrict(f.fileno())
             json.dump(data, f, ensure_ascii=False)
         os.replace(tmp, p)
     finally:
